@@ -2,6 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>3D戦闘機バトル</title>
@@ -16,6 +19,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:#e8fbff;overflow:hidde
   font-family:"Noto Sans JP","Hiragino Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
 .num{font-family:Orbitron,"Noto Sans JP",monospace;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.rot{--safeL:env(safe-area-inset-top,0px);--safeR:env(safe-area-inset-bottom,0px);--safeT:env(safe-area-inset-right,0px);--safeB:env(safe-area-inset-left,0px)}
+html.rot.rotR{--safeL:env(safe-area-inset-bottom,0px);--safeR:env(safe-area-inset-top,0px);--safeT:env(safe-area-inset-left,0px);--safeB:env(safe-area-inset-right,0px)}
+html.rot body{position:fixed;left:0;top:0;transform-origin:0 0}
+#rotFlip{display:none;position:fixed;z-index:40;right:calc(10px + var(--safeR));top:calc(8px + var(--safeT));padding:6px 10px;font:700 11px "Noto Sans JP",sans-serif;color:#bff6ff;background:rgba(10,30,44,.75);border:1px solid #5fe8ff;border-radius:8px}
+html.rot body:not(.playing) #rotFlip{display:block}
+.rotOnly{display:none}html.rot .rotOnly{display:block}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
@@ -42,17 +51,17 @@ html,body{margin:0;height:100%;background:var(--bg);color:#e8fbff;overflow:hidde
 #hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:5}
 body.playing #hud{display:block}
 .gauge{position:absolute;top:calc(10px + var(--safeT));font-size:12px;color:var(--cy2);text-shadow:0 0 6px rgba(95,232,255,.6)}
-.gauge .v{font-size:clamp(18px,3.2vw,26px);font-weight:700;color:#fff;line-height:1}
+.gauge .v{font-size:clamp(18px,calc(3.2*var(--vw,1vw)),26px);font-weight:700;color:#fff;line-height:1}
 .gauge .u{font-size:11px;opacity:.75;margin-left:3px}
 #gSpd{left:calc(14px + var(--safeL))}
 #gAlt{left:calc(118px + var(--safeL))}
-#compass{position:absolute;top:calc(8px + var(--safeT));left:50%;transform:translateX(-50%);width:min(36vw,300px);height:30px;overflow:hidden;
+#compass{position:absolute;top:calc(8px + var(--safeT));left:50%;transform:translateX(-50%);width:min(calc(36*var(--vw,1vw)),300px);height:30px;overflow:hidden;
   border-bottom:1px solid var(--dim);-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
 #compassTape{position:absolute;top:2px;left:0;height:26px;white-space:nowrap;font-size:11px;color:var(--cy2)}
 #compassTape span{position:absolute;top:0;width:40px;margin-left:-20px;text-align:center}
 #compassTape span.c{color:#fff;font-weight:700;font-size:13px}
 #compass::after{content:"";position:absolute;left:50%;bottom:0;width:0;height:0;border:5px solid transparent;border-bottom-color:var(--cy);transform:translateX(-50%)}
-#boostBar{position:absolute;right:calc(68px + var(--safeR));top:calc(12px + var(--safeT));width:min(26vw,190px)}
+#boostBar{position:absolute;right:calc(68px + var(--safeR));top:calc(12px + var(--safeT));width:min(calc(26*var(--vw,1vw)),190px)}
 #boostBar .lbl{font-size:11px;display:flex;justify-content:space-between;color:var(--cy2)}
 #boostBar .bar{height:8px;margin-top:4px;background:rgba(95,232,255,.12);border:1px solid var(--dim);border-radius:2px;overflow:hidden;transform:skewX(-20deg)}
 #boostBar .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2bb8ff,#9ff4ff);box-shadow:0 0 10px #5fe8ff}
@@ -63,10 +72,10 @@ body.playing #hud{display:block}
 #retFar{width:46px;height:46px;margin:-23px 0 0 -23px}
 #retNear{width:30px;height:30px;margin:-15px 0 0 -15px;opacity:.75}
 .ret svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 4px rgba(95,232,255,.8))}
-#warn{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-weight:900;font-size:clamp(15px,2.6vw,22px);color:#ffe38a;
+#warn{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-weight:900;font-size:clamp(15px,calc(2.6*var(--vw,1vw)),22px);color:#ffe38a;
   text-shadow:0 0 10px rgba(255,200,80,.8);letter-spacing:.06em;display:none;white-space:nowrap;animation:blink .6s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
-#dodge{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);font:900 clamp(15px,2.8vw,22px) Orbitron,"Noto Sans JP",sans-serif;color:#bff6ff;letter-spacing:.08em;
+#dodge{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);font:900 clamp(15px,calc(2.8*var(--vw,1vw)),22px) Orbitron,"Noto Sans JP",sans-serif;color:#bff6ff;letter-spacing:.08em;
   text-shadow:0 0 10px rgba(95,232,255,.9),0 0 2px #000;opacity:0;pointer-events:none;white-space:nowrap}
 #mslInd{position:absolute;inset:0;pointer-events:none}
 #mslInd .mi{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border:2.5px solid #ff4a60;border-radius:50%;box-shadow:0 0 12px rgba(255,60,80,.8);display:none}
@@ -74,12 +83,12 @@ body.playing #hud{display:block}
 #mslInd .mi.edge{border-radius:4px;border-width:3px;transform:rotate(45deg)}
 #mslInd .mi.edge b{transform:translateX(-50%) rotate(-45deg)}
 #mslInd .mi.hot{border-color:#fff;background:rgba(255,40,60,.35);animation:blink .2s steps(2) infinite}
-#dodgeNow{position:absolute;left:50%;top:70%;transform:translate(-50%,-50%);font:900 clamp(16px,3vw,24px) "Noto Sans JP",sans-serif;color:#fff;background:rgba(255,40,60,.55);padding:4px 14px;border-radius:6px;
+#dodgeNow{position:absolute;left:50%;top:70%;transform:translate(-50%,-50%);font:900 clamp(16px,calc(3*var(--vw,1vw)),24px) "Noto Sans JP",sans-serif;color:#fff;background:rgba(255,40,60,.55);padding:4px 14px;border-radius:6px;
   box-shadow:0 0 20px rgba(255,40,60,.8);display:none;pointer-events:none;animation:blink .25s steps(2) infinite}
 #dodge.pop{animation:dodgePop .7s ease-out}
 @keyframes dodgePop{0%{opacity:0;transform:translate(-50%,-30%) scale(1.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(.95)}}
 #toast{position:absolute;left:50%;bottom:calc(16px + var(--safeB));transform:translateX(-50%);font-size:12px;background:rgba(3,12,24,.7);border:1px solid var(--dim);padding:5px 12px;border-radius:4px;opacity:0;transition:opacity .4s;white-space:nowrap}
-#hpBox{position:absolute;top:calc(68px + var(--safeT));left:calc(14px + var(--safeL));width:min(24vw,170px)}
+#hpBox{position:absolute;top:calc(68px + var(--safeT));left:calc(14px + var(--safeL));width:min(calc(24*var(--vw,1vw)),170px)}
 #hpBox .lbl{font-size:11px;display:flex;justify-content:space-between;color:var(--cy2)}
 #hpBox .bar{height:7px;margin-top:3px;background:rgba(95,232,255,.12);border:1px solid var(--dim);transform:skewX(-20deg);overflow:hidden}
 #hpBox .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#4fe3a0,#b9ffd9);transition:width .15s}
@@ -87,10 +96,10 @@ body.playing #hud{display:block}
 #killBox{position:absolute;top:calc(42px + var(--safeT));left:50%;transform:translateX(-50%);display:flex;gap:14px;font-size:12px;color:var(--cy2);white-space:nowrap}
 #killBox b{color:#fff;font-size:14px;margin:0 2px}
 #marks{position:absolute;inset:0;overflow:hidden}
-#radar{position:absolute;right:calc(14px + var(--safeR));top:calc(62px + var(--safeT));width:clamp(84px,24vh,110px);height:clamp(84px,24vh,110px);border-radius:50%;
+#radar{position:absolute;right:calc(14px + var(--safeR));top:calc(62px + var(--safeT));width:clamp(84px,calc(24*var(--vh,1vh)),110px);height:clamp(84px,calc(24*var(--vh,1vh)),110px);border-radius:50%;
   background:radial-gradient(circle,rgba(4,24,40,.55),rgba(4,20,36,.75));border:1px solid rgba(95,232,255,.4)}
 #combo{position:absolute;right:calc(130px + var(--safeR));top:calc(64px + var(--safeT));text-align:right;opacity:0;transition:opacity .2s;pointer-events:none}
-#combo b{display:block;font-size:clamp(24px,5vw,40px);font-weight:900;line-height:.9;color:#fff;text-shadow:0 0 16px rgba(255,180,80,.9),0 2px 0 #b8501a;font-family:Orbitron,sans-serif}
+#combo b{display:block;font-size:clamp(24px,calc(5*var(--vw,1vw)),40px);font-weight:900;line-height:.9;color:#fff;text-shadow:0 0 16px rgba(255,180,80,.9),0 2px 0 #b8501a;font-family:Orbitron,sans-serif}
 #combo span{font:900 13px Orbitron,sans-serif;color:#ffcf80;letter-spacing:.12em}
 #combo i{display:block;height:3px;margin-top:4px;background:#ffcf80;transform-origin:right;width:120px;margin-left:auto}
 #combo.pop b{animation:cpop .25s ease-out}
@@ -108,7 +117,7 @@ body.playing #hud{display:block}
 @keyframes spinlk{to{transform:rotate(90deg)}}
 .arw{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;display:none;will-change:transform}
 .arw.chg{animation:blink .25s steps(2) infinite}
-#banner{position:absolute;left:50%;top:21%;transform:translateX(-50%);font-weight:900;font-size:clamp(13px,2.2vw,18px);color:#fff;letter-spacing:.06em;
+#banner{position:absolute;left:50%;top:21%;transform:translateX(-50%);font-weight:900;font-size:clamp(13px,calc(2.2*var(--vw,1vw)),18px);color:#fff;letter-spacing:.06em;
   text-shadow:0 0 14px rgba(255,70,90,.9);opacity:0;transition:opacity .3s;white-space:nowrap}
 #dmg{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(255,40,60,.55) 100%)}
 .pop{position:absolute;left:0;top:0;font:900 13px Orbitron,"Noto Sans JP",sans-serif;color:#ffe08a;text-shadow:0 0 6px #000;pointer-events:none;white-space:nowrap;transition:transform .8s ease-out,opacity .8s}
@@ -152,7 +161,7 @@ body.playing #hud{display:block}
 #ctl{position:fixed;inset:0;z-index:6;pointer-events:none;display:none}
 body.playing #ctl{display:block}
 #stick{position:absolute;pointer-events:auto;touch-action:none;left:calc(28px + var(--safeL));bottom:calc(26px + var(--safeB));
-  width:clamp(120px,22vh,160px);height:clamp(120px,22vh,160px);border-radius:50%;
+  width:clamp(120px,calc(22*var(--vh,1vh)),160px);height:clamp(120px,calc(22*var(--vh,1vh)),160px);border-radius:50%;
   background:radial-gradient(circle,rgba(95,232,255,.06) 0 55%,rgba(95,232,255,.16) 100%);border:2px solid rgba(95,232,255,.45);box-shadow:0 0 18px rgba(95,232,255,.18) inset}
 #stick::before{content:"";position:absolute;inset:-34px;border-radius:50%}
 #stick .tick{position:absolute;left:50%;top:50%;width:76%;height:76%;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed rgba(95,232,255,.2)}
@@ -168,10 +177,10 @@ body.playing #ctl{display:block}
 .btn .cd{position:absolute;inset:-2px;border-radius:50%;pointer-events:none;background:conic-gradient(rgba(3,10,20,.75) calc(var(--cd,0)*1turn),transparent 0)}
 .btn.ready{border-color:#ffd38a;box-shadow:0 0 18px rgba(255,200,120,.45)}
 #bVulcan{border-color:#9ff4ff}
-#bUturn{width:58px;height:58px;font-size:11px;left:calc(30px + var(--safeL));bottom:calc(clamp(120px,22vh,160px) + 44px + var(--safeB))}
+#bUturn{width:58px;height:58px;font-size:11px;left:calc(30px + var(--safeL));bottom:calc(clamp(120px,calc(22*var(--vh,1vh)),160px) + 44px + var(--safeB))}
 #bUturn.cool{opacity:.4}
-#bLock{width:58px;height:58px;font-size:11px;left:calc(98px + var(--safeL));bottom:calc(clamp(120px,22vh,160px) + 44px + var(--safeB));border-color:#ffb36a;color:#ffe2c0}
-#bRoll{width:60px;height:60px;font-size:13px;font-weight:900;left:calc(36px + clamp(120px,22vh,160px) + var(--safeL));bottom:calc(14px + var(--safeB));border-color:#bff6ff;color:#eaffff}
+#bLock{width:58px;height:58px;font-size:11px;left:calc(98px + var(--safeL));bottom:calc(clamp(120px,calc(22*var(--vh,1vh)),160px) + 44px + var(--safeB));border-color:#ffb36a;color:#ffe2c0}
+#bRoll{width:60px;height:60px;font-size:13px;font-weight:900;left:calc(36px + clamp(120px,calc(22*var(--vh,1vh)),160px) + var(--safeL));bottom:calc(14px + var(--safeB));border-color:#bff6ff;color:#eaffff}
 #bRoll small{font-size:8px}
 #bRoll.cool{opacity:.4}
 #bRoll.now{background:rgba(255,80,100,.45);border-color:#fff;box-shadow:0 0 24px rgba(255,80,100,.9);animation:blink .25s steps(2) infinite}
@@ -180,7 +189,7 @@ body.playing #ctl{display:block}
 .mk.tlock svg{filter:drop-shadow(0 0 4px #ff8a3a)}
 .mk.tlock svg path:first-child{stroke:#ff8a3a;stroke-width:3}
 .mk.tlock .tag{color:#ffb070}
-#objBox{position:absolute;top:calc(60px + var(--safeT));left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--cy2);max-width:62vw;
+#objBox{position:absolute;top:calc(60px + var(--safeT));left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--cy2);max-width:calc(62*var(--vw,1vw));
   display:flex;align-items:center;gap:12px;white-space:nowrap;text-shadow:0 0 4px #000,0 0 2px #000;opacity:.9}
 #objList{display:flex;gap:12px}
 #objList>div{display:flex;gap:4px}
@@ -192,27 +201,27 @@ body.playing #ctl{display:block}
 #bossBox .lbl{font-size:10px;color:#ff9aa4;font-weight:700}
 #bossBox .bar{height:5px;margin-top:1px;background:rgba(255,60,80,.15);border:1px solid rgba(255,80,100,.5);overflow:hidden}
 #bossBox .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3a4c,#ff9aa4)}
-#mslWarn{position:absolute;left:50%;bottom:calc(46px + var(--safeB));transform:translateX(-50%);font:900 clamp(13px,2.4vw,18px) Orbitron,"Noto Sans JP",sans-serif;color:#ff5060;
+#mslWarn{position:absolute;left:50%;bottom:calc(46px + var(--safeB));transform:translateX(-50%);font:900 clamp(13px,calc(2.4*var(--vw,1vw)),18px) Orbitron,"Noto Sans JP",sans-serif;color:#ff5060;
   text-shadow:0 0 10px rgba(255,40,60,.9);display:none;white-space:nowrap;animation:blink .3s steps(2) infinite}
 #rearWarn{position:absolute;left:50%;bottom:calc(18px + var(--safeB));transform:translateX(-50%);font-weight:900;font-size:13px;color:#ff8a94;letter-spacing:.04em;
   text-shadow:0 0 8px rgba(255,60,80,.8);display:none;white-space:nowrap;animation:blink .5s steps(2) infinite}
 #hitMk{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;opacity:0;pointer-events:none}
-#bBoost{width:clamp(78px,15vh,100px);height:clamp(78px,15vh,100px);right:calc(24px + var(--safeR));bottom:calc(26px + var(--safeB));font-size:14px;border-color:#9ff4ff}
-#bVulcan{width:clamp(66px,12.5vh,84px);height:clamp(66px,12.5vh,84px);right:calc(clamp(110px,21vh,140px) + var(--safeR));bottom:calc(20px + var(--safeB))}
-#bMissile{width:clamp(56px,10.5vh,70px);height:clamp(56px,10.5vh,70px);right:calc(32px + var(--safeR));bottom:calc(clamp(116px,22vh,146px) + var(--safeB))}
-#bSpecial{width:clamp(56px,10.5vh,70px);height:clamp(56px,10.5vh,70px);right:calc(clamp(108px,20vh,134px) + var(--safeR));bottom:calc(clamp(100px,19vh,124px) + var(--safeB))}
+#bBoost{width:clamp(78px,calc(15*var(--vh,1vh)),100px);height:clamp(78px,calc(15*var(--vh,1vh)),100px);right:calc(24px + var(--safeR));bottom:calc(26px + var(--safeB));font-size:14px;border-color:#9ff4ff}
+#bVulcan{width:clamp(66px,calc(12.5*var(--vh,1vh)),84px);height:clamp(66px,calc(12.5*var(--vh,1vh)),84px);right:calc(clamp(110px,calc(21*var(--vh,1vh)),140px) + var(--safeR));bottom:calc(20px + var(--safeB))}
+#bMissile{width:clamp(56px,calc(10.5*var(--vh,1vh)),70px);height:clamp(56px,calc(10.5*var(--vh,1vh)),70px);right:calc(32px + var(--safeR));bottom:calc(clamp(116px,calc(22*var(--vh,1vh)),146px) + var(--safeB))}
+#bSpecial{width:clamp(56px,calc(10.5*var(--vh,1vh)),70px);height:clamp(56px,calc(10.5*var(--vh,1vh)),70px);right:calc(clamp(108px,calc(20*var(--vh,1vh)),134px) + var(--safeR));bottom:calc(clamp(100px,calc(19*var(--vh,1vh)),124px) + var(--safeB))}
 #bSpecial,#bSpecial2{font-size:10px}#bSpecial span,#bSpecial2 span{max-width:64px;line-height:1.15}
-#bSpecial2{width:clamp(56px,10.5vh,70px);height:clamp(56px,10.5vh,70px);right:calc(clamp(108px,20vh,134px) + var(--safeR));bottom:calc(clamp(100px,19vh,124px) + clamp(56px,10.5vh,70px) + 8px + var(--safeB));border-color:#c9a6ff}
+#bSpecial2{width:clamp(56px,calc(10.5*var(--vh,1vh)),70px);height:clamp(56px,calc(10.5*var(--vh,1vh)),70px);right:calc(clamp(108px,calc(20*var(--vh,1vh)),134px) + var(--safeR));bottom:calc(clamp(100px,calc(19*var(--vh,1vh)),124px) + clamp(56px,calc(10.5*var(--vh,1vh)),70px) + 8px + var(--safeB));border-color:#c9a6ff}
 .btn.dim{opacity:.5}
 .btn.press{background:rgba(95,232,255,.35)}
 #bUlt.ready{border-color:#ffd38a;box-shadow:0 0 22px rgba(255,200,120,.7);color:#fff3d8}
-#enBox{position:absolute;top:calc(92px + var(--safeT));left:calc(14px + var(--safeL));width:min(24vw,170px);font-size:11px;color:var(--cy2)}
+#enBox{position:absolute;top:calc(92px + var(--safeT));left:calc(14px + var(--safeL));width:min(calc(24*var(--vw,1vw)),170px);font-size:11px;color:var(--cy2)}
 #enBox .lbl{display:flex;justify-content:space-between;margin-top:4px}
 #enBox .bar{height:6px;margin-top:2px;background:rgba(95,232,255,.12);border:1px solid var(--dim);transform:skewX(-20deg);overflow:hidden}
 #enBox .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fb8ff,#bff8ff)}
 #enBox .bar.sp i{background:linear-gradient(90deg,#ff9a3a,#ffe08a)}
 #enBox .bar.aw i{background:linear-gradient(90deg,#9ff4ff,#fff)}
-#bUlt{width:clamp(56px,10.5vh,70px);height:clamp(56px,10.5vh,70px);right:calc(clamp(184px,33vh,224px) + var(--safeR));bottom:calc(clamp(84px,16vh,104px) + var(--safeB))}
+#bUlt{width:clamp(56px,calc(10.5*var(--vh,1vh)),70px);height:clamp(56px,calc(10.5*var(--vh,1vh)),70px);right:calc(clamp(184px,calc(33*var(--vh,1vh)),224px) + var(--safeR));bottom:calc(clamp(84px,calc(16*var(--vh,1vh)),104px) + var(--safeB))}
 </style>
 <div id="ctl">
   <div id="stick"><div class="tick"></div><div id="knob"></div></div>
@@ -234,10 +243,10 @@ body.playing #ctl{display:block}
 .ov.show{display:flex}
 .ov>*{margin:auto}   /* 中身が画面より高いときも上端から見えてスクロールできる */
 .panel{width:min(760px,100%);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px 26px;align-items:center}
-@media (max-width:640px){.panel{grid-template-columns:minmax(0,1fr)}}
-@media (max-height:460px){.ttl{font-size:clamp(24px,4.4vw,36px)}.sub{font-size:12px;margin-top:6px}.phase{margin-top:8px}.panel{gap:10px 22px}.go{min-height:48px}.cta{gap:8px}.opt{min-height:40px}}
+html.nw .panel{grid-template-columns:minmax(0,1fr)}
+html.sh .ttl{font-size:clamp(24px,calc(4.4*var(--vw,1vw)),36px)}html.sh .sub{font-size:12px;margin-top:6px}html.sh .phase{margin-top:8px}html.sh .panel{gap:10px 22px}html.sh .go{min-height:48px}html.sh .cta{gap:8px}html.sh .opt{min-height:40px}
 details.howto summary{cursor:pointer;font-weight:700;color:var(--cy2);min-height:32px;display:flex;align-items:center}
-.ttl{font-family:Orbitron,"Noto Sans JP",sans-serif;font-weight:900;font-size:clamp(30px,6vw,52px);line-height:1.02;margin:0;
+.ttl{font-family:Orbitron,"Noto Sans JP",sans-serif;font-weight:900;font-size:clamp(30px,calc(6*var(--vw,1vw)),52px);line-height:1.02;margin:0;
   background:linear-gradient(180deg,#fff,#8eefff 60%,#2aa9e0);-webkit-background-clip:text;background-clip:text;color:transparent;text-wrap:balance}
 .ttl em{font-style:normal;display:block;font-size:.42em;letter-spacing:.12em;color:var(--cy);-webkit-text-fill-color:var(--cy);margin-bottom:6px}
 .sub{margin:10px 0 0;font-size:14px;color:#a9dbe8;line-height:1.6}
@@ -296,6 +305,7 @@ details.howto summary{cursor:pointer;font-weight:700;color:var(--cy2);min-height
     <h2 class="ttl" style="font-size:32px;text-align:center">一時停止</h2>
     <button class="go" id="resumeBtn">再開する</button>
     <button class="opt" id="toTitleBtn">ミッション選択へ</button>
+    <button class="opt rotOnly" id="rotFlip2">画面の向きを反転</button>
   </div>
 </div>
 <div class="ov" id="over">
@@ -308,7 +318,7 @@ details.howto summary{cursor:pointer;font-weight:700;color:var(--cy2);min-height
 </div>
 <style>
 #missions .wrap{width:min(860px,100%)}
-#missions h2{margin:0 0 10px;font-size:clamp(22px,4vw,30px)}
+#missions h2{margin:0 0 10px;font-size:clamp(22px,calc(4*var(--vw,1vw)),30px)}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:10px}
 .mcard{border:1px solid var(--dim);background:rgba(4,20,36,.7);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;text-align:left;color:#dffaff;cursor:pointer}
 .mcard:hover,.mcard:focus-visible{border-color:#9ff4ff;outline:none}
@@ -340,7 +350,7 @@ details.howto summary{cursor:pointer;font-weight:700;color:var(--cy2);min-height
 .scard.st-space{background:linear-gradient(135deg,rgba(80,40,140,.85),rgba(4,4,20,.92))}
 .sback{grid-column:1/-1;max-width:220px}
 .mcard h3 .rt{font-size:10px;font-weight:900;background:#ff9a3a;color:#1a0a00;padding:1px 6px;border-radius:3px;margin-right:6px;vertical-align:middle}
-#result .rank{font:900 clamp(64px,14vw,110px)/1 Orbitron,sans-serif;text-align:center;background:linear-gradient(180deg,#fff,#ffd38a 55%,#ff9a3a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#result .rank{font:900 clamp(64px,calc(14*var(--vw,1vw)),110px)/1 Orbitron,sans-serif;text-align:center;background:linear-gradient(180deg,#fff,#ffd38a 55%,#ff9a3a);-webkit-background-clip:text;background-clip:text;color:transparent}
 #result table{width:100%;border-collapse:collapse;font-size:13px}
 #result td{padding:3px 0;border-bottom:1px solid rgba(95,232,255,.15)}
 #result td:last-child{text-align:right;font-family:Orbitron,monospace;color:#fff}
@@ -352,7 +362,7 @@ details.howto summary{cursor:pointer;font-weight:700;color:var(--cy2);min-height
 </div></div>
 <style>
 #equip .wrap{width:min(860px,100%)}
-#equip h2{margin:0 0 8px;font-size:clamp(22px,4vw,30px)}
+#equip h2{margin:0 0 8px;font-size:clamp(22px,calc(4*var(--vw,1vw)),30px)}
 .eqrow{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:start;padding:7px 0;border-bottom:1px solid rgba(95,232,255,.15)}
 .eqrow>b{font-size:12px;color:var(--cy2);padding-top:8px}
 .eqopts{display:flex;flex-wrap:wrap;gap:6px}
@@ -379,6 +389,7 @@ details.howto summary{cursor:pointer;font-weight:700;color:var(--cy2);min-height
   <button class="go" id="tsGo">タップして出撃</button>
   <button class="opt" id="tsBack">ミッション選択へ</button>
 </div></div>
+<button id="rotFlip">↻ 画面の向き</button>
 <div class="ov" id="rotate">
   <div class="box">
     <svg viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="62" rx="5" fill="none" stroke="#5fe8ff" stroke-width="3"/><path d="M18 70a34 34 0 0 1 0-48" fill="none" stroke="#9ff4ff" stroke-width="3"/><path d="M12 26l6-6 6 6" fill="none" stroke="#9ff4ff" stroke-width="3"/></svg>
@@ -392,6 +403,35 @@ details.howto summary{cursor:pointer;font-weight:700;color:var(--cy2);min-height
 <script>
 {
 "use strict";
+/* ===== 画面回転モード：端末が縦向き（向き固定のアプリ内ブラウザ等）でも、ゲーム画面を90度回して横画面で遊べるようにする ===== */
+const Rot=(()=>{
+  const gd=k=>Object.getOwnPropertyDescriptor(window,k)||Object.getOwnPropertyDescriptor(Window.prototype,k);
+  const dw=gd('innerWidth'), dh=gd('innerHeight');
+  const rw=()=>dw&&dw.get?dw.get.call(window):document.documentElement.clientWidth;
+  const rh=()=>dh&&dh.get?dh.get.call(window):document.documentElement.clientHeight;
+  const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+  let on=false, dir=1, ok=true; try{ dir=(+localStorage.getItem('fb3d_rotdir'))||1; }catch(e){}
+  try{ Object.defineProperty(window,'innerWidth',{configurable:true,get:()=>on?rh():rw()});
+       Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>on?rw():rh()}); }catch(e){ ok=false; }
+  if(ok && rw()!==window.innerWidth && !on) ok=false;
+  function apply(){
+    const W=rw(), H=rh(), b=document.body, de=document.documentElement;
+    on = ok && (touch||window.__forceRot) && H>W*1.05 && W<900;
+    de.classList.toggle('rot',on); de.classList.toggle('rotR',on&&dir<0);
+    if(on){ b.style.width=H+'px'; b.style.height=W+'px'; b.style.transform= dir>0? `translate(${W}px,0) rotate(90deg)` : `translate(0,${H}px) rotate(-90deg)`; }
+    else { b.style.width=''; b.style.height=''; b.style.transform=''; }
+    const gw=on?H:W, gh=on?W:H;
+    de.style.setProperty('--vw',gw/100+'px'); de.style.setProperty('--vh',gh/100+'px');
+    de.classList.toggle('sh',gh<=460); de.classList.toggle('nw',gw<=640);
+  }
+  // 画面上の移動量（clientX/Y の差）をゲーム画面の向きへ直す
+  function vec(dx,dy){ return !on? [dx,dy] : dir>0? [dy,-dx] : [-dy,dx]; }
+  function flip(){ dir=-dir; try{ localStorage.setItem('fb3d_rotdir',dir); }catch(e){} window.dispatchEvent(new Event('resize')); }
+  apply();
+  return {apply, vec, flip, get on(){return on;}};
+})();
+window.__Rot=Rot;
+
 /* =========================================================================
    3D戦闘機バトル — 第1段階：飛行プロトタイプ
    構成：Config / Audio / Renderer / World(City) / PlayerShip / Flight /
@@ -762,6 +802,7 @@ function applyQuality(q){
   onResize();
 }
 function onResize(){
+  Rot.apply();
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w,h,false);
   composer.setPixelRatio(renderer.getPixelRatio());
@@ -2101,7 +2142,7 @@ const Input = (()=>{
   function stickRect(){ const r=stick.getBoundingClientRect(); return {cx:r.left+r.width/2, cy:r.top+r.height/2, R:r.width*.42}; }
   function setKnob(dx,dy){ knob.style.transform=`translate(${dx}px,${dy}px)`; }
   function drive(e){
-    const c=stickRect(); let dx=e.clientX-c.cx, dy=e.clientY-c.cy; const L=Math.hypot(dx,dy);
+    const c=stickRect(); let [dx,dy]=Rot.vec(e.clientX-c.cx, e.clientY-c.cy); const L=Math.hypot(dx,dy);
     if(L>c.R){ dx=dx/L*c.R; dy=dy/L*c.R; }
     setKnob(dx,dy);
     let nx=dx/c.R, ny=dy/c.R; const m=Math.hypot(nx,ny);
@@ -5880,6 +5921,7 @@ function checkOrientation(){
   const portrait = innerHeight > innerWidth && innerWidth < 900;
   $('rotate').classList.toggle('show', portrait && !window.__rotSkip);
 }
+for(const id of ['rotFlip','rotFlip2']) $(id).addEventListener('click', ()=>Rot.flip());
 $('rotateSkip').addEventListener('click', ()=>{ window.__rotSkip=true; checkOrientation(); });
 $('goBtn').addEventListener('click', ()=>{ AudioSys.init(); Game.missionSelect(); });
 const STAGES=[['city','近未来都市','ハイテク都市の空・摩天楼の谷'],['base','軍事基地','滑走路と格納庫'],['sea','海上要塞','夜の海に浮かぶ要塞'],['volcano','火山工業地帯','溶岩と工場地帯'],['snow','雪原','吹雪の山岳地帯'],['lava','溶岩地帯','噴火する火山の大地'],['space','宇宙','小惑星帯とステーション']];
