@@ -1,45 +1,179 @@
 <!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="UTF-8">
+<html lang="ja"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1b1f2a">
+<meta name="theme-color" content="#191e2b">
 <title>Zoo Games</title>
 <link rel="icon" href="ball-catch/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100vh;font-family:"M PLUS Rounded 1c",-apple-system,"Hiragino Sans",sans-serif;color:#f3f1ec;background:#1b1f2a;padding:calc(env(safe-area-inset-top) + 28px) 14px calc(env(safe-area-inset-bottom) + 36px)}
-header{text-align:center;margin-bottom:22px}
-h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(34px,9vw,52px);letter-spacing:.02em;color:#ffcf6b}
-header p{margin-top:6px;font-size:14px;color:#a9b0c0}
-ul{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:1080px;margin:0 auto}
-@media (min-width:720px){ul{grid-template-columns:repeat(3,1fr);gap:18px}}
-a{display:block;border-radius:16px;overflow:hidden;background:#262b38;color:inherit;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s}
-a:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(0,0,0,.45)}
-a:active{transform:scale(.97)}
-a:focus-visible{outline:3px solid #ffcf6b;outline-offset:3px}
-img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:#323848}
-h2{font-size:clamp(14px,3.8vw,17px);font-weight:800;line-height:1.35;padding:10px 12px 12px}
-h2 small{display:block;margin-top:2px;font-size:.78em;font-weight:500;color:#a9b0c0}
-footer{margin-top:30px;text-align:center;font-size:12px;color:#7d8597}
-</style>
-</head>
+:root{color-scheme:dark;--gold:#ffd775;--ink:#f8f4ee;--muted:#b5bdce;--line:#3d475a;--card:#252d3e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 5%,#343044 0%,#191e2b 34rem,#151a25 100%);color:var(--ink);font:500 16px/1.55 "M PLUS Rounded 1c",-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;padding:0 max(14px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+h1,h2,h3,p,ul{margin:0}
+header{text-align:center;padding:calc(27px + env(safe-area-inset-top)) 0 23px}
+h1{font-family:"Dela Gothic One",system-ui,sans-serif;color:var(--gold);font-size:clamp(38px,9vw,64px);font-weight:400;line-height:1.2;letter-spacing:-.024em}
+header p{margin-top:9px;color:#d7d9e5;font-size:15px}
+main{max-width:1090px;margin-inline:auto}
+.section{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 11px}
+h2{font-size:18px;font-weight:800;letter-spacing:.028em}
+.count{font-size:14px;color:var(--gold);font-weight:800;background:#392d28;border:1px solid #665144;border-radius:999px;padding:2px 10px}
+ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr;gap:11px}
+li{min-width:0}
+.card{display:grid;grid-template-columns:clamp(81px,24vw,128px) minmax(0,1fr);gap:12px;align-items:start;height:100%;padding:11px;min-height:146px;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:16px;background:linear-gradient(122deg,#2a3346,#242a38 65%);box-shadow:0 5px 15px #090e1a4d}
+.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.art{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#344056;align-self:start;box-shadow:0 4px 10px #0c122874}
+.copy{display:grid;gap:3px;padding:0 1px}
+.genre{font-size:14px;font-weight:800;color:#aabfdc}
+h3{font-size:clamp(16px,4.15vw,19px);font-weight:800;line-height:1.28;overflow-wrap:anywhere}
+.desc{font-size:14px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
+.rating{width:fit-content;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:14px;line-height:1.25;margin-top:5px;color:#efd9aa;font-weight:800}
+.stars{letter-spacing:.045em;color:var(--gold);white-space:nowrap}
+.stars .dim{color:#687388}
+.score{color:#fff2cf;white-space:nowrap}
+.score span{font-size:.92em;color:#bac0cd;margin-left:1px}
+@media(min-width:690px){ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{padding:14px;gap:14px;grid-template-columns:clamp(94px,13vw,128px) minmax(0,1fr)}.copy{padding-top:1px}header{padding-bottom:32px}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.card{transition:transform .16s,border-color .16s}.card:hover{transform:translateY(-3px);border-color:#c4a269}}
+footer{text-align:center;margin:26px 0 5px;font-size:14px;color:#9ca9c0}
+
+.models{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;margin-top:5px;font-size:13px;line-height:1.34}
+.model-label{color:#aab7cb;white-space:nowrap;margin-inline-end:2px}
+.model{color:#e5eefb;background:#333e53;border:1px solid #4b5a70;border-radius:5px;padding:2px 6px;font:600 13px/1.36 system-ui,sans-serif;white-space:nowrap}
+.infinite{font:bold 24px/.8 system-ui,sans-serif;color:var(--gold);margin-top:-2px}
+.poster{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;background:repeating-linear-gradient(135deg,#ffffff08 0 1px,transparent 1px 17px),radial-gradient(circle at 40% 30%,#3f4256,#222638);border:1px solid #45536f}
+.poster span{text-align:center;font:bold 12px/1.2 system-ui,sans-serif;letter-spacing:.09em;color:#c7cae4}
+.garu-mansion{background:repeating-linear-gradient(135deg,#ffffff08 0 1px,transparent 1px 17px),radial-gradient(circle at 40% 30%,#5b4b46,#2b2532)}
+.defense-hazard{background:repeating-linear-gradient(135deg,#ffffff08 0 1px,transparent 1px 17px),radial-gradient(circle at 40% 30%,#335550,#1e2a35)}
+.badge{border-radius:5px;background:#393246;border:1px solid #665675;padding:2px 7px;color:#e3caed}
+.coming{border-style:dashed}
+@media(hover:hover){.card.coming:hover{transform:none;border-color:var(--line)}}
+</style></head>
 <body>
-<header>
-  <h1>Zoo Games</h1>
-  <p>あそびたいゲームをタップしてね</p>
-</header>
-<ul>
-  <li><a href="ball-catch/"><img src="thumbs/ball-catch.jpg" alt="" width="600" height="600"><h2>ガルおじのボールキャッチ</h2></a></li>
-  <li><a href="powerhara-simulator/"><img src="thumbs/powerhara-simulator.jpg" alt="" width="600" height="600"><h2>パワハラ上昇シミュレーター</h2></a></li>
-  <li><a href="the-punisher/"><img src="thumbs/the-punisher.jpg" alt="" width="600" height="600"><h2>ザ・パニッシャー</h2></a></li>
-  <li><a href="inachin-trial/"><img src="thumbs/inachin-trial.jpg" alt="" width="600" height="600"><h2>いなちん裁判</h2></a></li>
-  <li><a href="heli-battle/"><img src="thumbs/heli-battle.jpg" alt="" width="600" height="600"><h2>ヘリバトル3D</h2></a></li>
-  <li><a href="fighter-battle/"><img src="thumbs/fighter-battle.jpg" alt="" width="600" height="600"><h2>3D戦闘機バトル<small>横画面プレイ</small></h2></a></li>
-  <li><a href="okonomiyaki/"><img src="thumbs/okonomiyaki.jpg" alt="" width="600" height="600"><h2>お好み焼きオフ会</h2></a></li>
-</ul>
+<header><h1>Zoo Games</h1><p>あそびたいゲームをタップしてね</p></header>
+<main aria-labelledby="games">
+  <div class="section"><h2 id="games">ゲーム一覧</h2><span class="count">10タイトル</span></div>
+  <ul>
+      <li>
+        <a class="card" href="ball-catch/" aria-labelledby="ball-catch-title" aria-describedby="ball-catch-desc ball-catch-rating">
+          <img class="art" src="thumbs/ball-catch.jpg" alt="" width="600" height="600" loading="lazy">
+          <div class="copy">
+            <span class="genre">タップ</span>
+            <h3 id="ball-catch-title">ガルおじのボールキャッチ</h3>
+            <p class="desc" id="ball-catch-desc">飛んでくるボールをタップでキャッチ！気軽に遊べる楽しいゲーム。</p>
+            <div class="rating" id="ball-catch-rating"><span>おすすめ度</span><span class="infinite">∞</span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">Claude Opus 5.5</span></div>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="powerhara-simulator/" aria-labelledby="powerhara-simulator-title" aria-describedby="powerhara-simulator-desc powerhara-simulator-rating">
+          <img class="art" src="thumbs/powerhara-simulator.jpg" alt="" width="600" height="600" loading="lazy">
+          <div class="copy">
+            <span class="genre">分岐アドベンチャー</span>
+            <h3 id="powerhara-simulator-title">株式会社動物園 パワハラ上昇シミュレーター</h3>
+            <p class="desc" id="powerhara-simulator-desc">上司を選んで壮絶なパワハラに耐えながら1日を乗り越えろ！マルチエンド制。</p>
+            <div class="rating" id="powerhara-simulator-rating"><span>おすすめ度</span><span class="stars" aria-hidden="true">★★★★<span class="dim">★</span></span><span class="score">4<span>/5</span></span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">Claude Opus 5.5</span></div>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="the-punisher/" aria-labelledby="the-punisher-title" aria-describedby="the-punisher-desc the-punisher-rating">
+          <img class="art" src="thumbs/the-punisher.jpg" alt="" width="600" height="600" loading="lazy">
+          <div class="copy">
+            <span class="genre">連打アクション</span>
+            <h3 id="the-punisher-title">ザ・パニッシャー</h3>
+            <p class="desc" id="the-punisher-desc">タップでパンチ、長押しでラッシュ。気に入らない奴の写真をサンドバッグに裁きを下せ！</p>
+            <div class="rating" id="the-punisher-rating"><span>おすすめ度</span><span class="stars" aria-hidden="true">★★★<span class="dim">★★</span></span><span class="score">3<span>/5</span></span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">Claude Opus 5.5</span></div>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="inachin-trial/" aria-labelledby="inachin-trial-title" aria-describedby="inachin-trial-desc inachin-trial-rating">
+          <img class="art" src="thumbs/inachin-trial.jpg" alt="" width="600" height="600" loading="lazy">
+          <div class="copy">
+            <span class="genre">取り調べ</span>
+            <h3 id="inachin-trial-title">いなちん裁判</h3>
+            <p class="desc" id="inachin-trial-desc">質問と証拠でいなりよ反応を探る。12回の取り調べから、7つの結末へ。</p>
+            <div class="rating" id="inachin-trial-rating"><span>おすすめ度</span><span class="stars" aria-hidden="true">★★<span class="dim">★★★</span></span><span class="score">2<span>/5</span></span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">Claude Opus 5.5</span><span class="model">Muse Spark 1.3</span></div>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="heli-battle/" aria-labelledby="heli-battle-title" aria-describedby="heli-battle-desc heli-battle-rating">
+          <img class="art" src="thumbs/heli-battle.jpg" alt="" width="600" height="600" loading="lazy">
+          <div class="copy">
+            <span class="genre">3Dアクション</span>
+            <h3 id="heli-battle-title">ヘリバトル3D</h3>
+            <p class="desc" id="heli-battle-desc">ヘリを操縦して街を飛び回り、空から敵と戦う3Dシリーズ第一弾。</p>
+            <div class="rating" id="heli-battle-rating"><span>おすすめ度</span><span class="stars" aria-hidden="true">★★★<span class="dim">★★</span></span><span class="score">3<span>/5</span></span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">Muse Spark 1.3</span></div>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="fighter-battle/" aria-labelledby="fighter-battle-title" aria-describedby="fighter-battle-desc fighter-battle-rating">
+          <img class="art" src="thumbs/fighter-battle.jpg" alt="" width="600" height="600" loading="lazy">
+          <div class="copy">
+            <span class="genre">3Dアクション・横画面</span>
+            <h3 id="fighter-battle-title">3D戦闘機バトル</h3>
+            <p class="desc" id="fighter-battle-desc">今度は戦闘機で高速飛行。迫力の射撃と高速移動で爽快バトル！3Dシリーズ第二弾。</p>
+            <div class="rating" id="fighter-battle-rating"><span>おすすめ度</span><span class="stars" aria-hidden="true">★★★★<span class="dim">★</span></span><span class="score">4<span>/5</span></span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">Opus 5.5</span></div>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="okonomiyaki/" aria-labelledby="okonomiyaki-title" aria-describedby="okonomiyaki-desc okonomiyaki-rating">
+          <img class="art" src="thumbs/okonomiyaki.jpg" alt="" width="600" height="600" loading="lazy">
+          <div class="copy">
+            <span class="genre">3D料理</span>
+            <h3 id="okonomiyaki-title">お好み焼きオフ会</h3>
+            <p class="desc" id="okonomiyaki-desc">生地を流してヘラでひっくり返す。ビール🍺の飲み過ぎ注意！恐怖のマルチエンド制。</p>
+            <div class="rating" id="okonomiyaki-rating"><span>おすすめ度</span><span class="stars" aria-hidden="true">★★★<span class="dim">★★</span></span><span class="score">3<span>/5</span></span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">Muse Spark 1.3</span></div>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="rift/" aria-labelledby="rift-title" aria-describedby="rift-desc rift-rating">
+          <img class="art" src="thumbs/rift.png" alt="" width="600" height="600" loading="lazy">
+          <div class="copy">
+            <span class="genre">3Dアクション・横画面</span>
+            <h3 id="rift-title">3Dロボバトル</h3>
+            <p class="desc" id="rift-desc">戦闘機の次は今度はロボ？パワーアップしたグラフィックの超ハイスピード戦闘！3Dシリーズ第三弾。</p>
+            <div class="rating" id="rift-rating"><span>おすすめ度</span><span class="stars" aria-hidden="true">★★★★★<span class="dim"></span></span><span class="score">5<span>/5</span></span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">GPT Astra 6.3</span></div>
+          </div>
+        </a>
+      </li>
+      <li>
+        <article class="card coming" aria-labelledby="garu-mansion-title" aria-describedby="garu-mansion-desc">
+          <div class="poster garu-mansion" aria-hidden="true"><span>COMING<br>SOON</span></div>
+          <div class="copy">
+            <span class="genre">探索</span>
+            <h3 id="garu-mansion-title">ガルおじ邸探索</h3>
+            <p class="desc" id="garu-mansion-desc">高級住宅から金目の物を盗み取れ！<br>武器でガルおじを気絶させ鍵を取って脱出せよ！</p>
+            <div class="rating" id="garu-mansion-rating"><span class="badge">準備中</span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">GPT Astra 6.3</span></div>
+          </div>
+        </article>
+      </li>
+      <li>
+        <article class="card coming" aria-labelledby="defense-hazard-title" aria-describedby="defense-hazard-desc">
+          <div class="poster defense-hazard" aria-hidden="true"><span>COMING<br>SOON</span></div>
+          <div class="copy">
+            <span class="genre">防衛</span>
+            <h3 id="defense-hazard-title">防衛ハザード</h3>
+            <p class="desc" id="defense-hazard-desc">兵士を配置してゾンビを迎え撃て！<br>自分も動ける防衛ゲーム。</p>
+            <div class="rating" id="defense-hazard-rating"><span class="badge">準備中</span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">Muse Spark 1.3</span><span class="model">Claude Opus 5.5</span></div>
+          </div>
+        </article>
+      </li>
+  </ul>
+</main>
 <footer>※すべてフィクションです。</footer>
-</body>
-</html>
+</body></html>
