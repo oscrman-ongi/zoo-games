@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#092834"><meta name="description" content="動物園の仲間と高速漁船へ。マグロを釣り、船のへんな騒動を乗り越えろ。"><title>漁船オフ | Zoo Games</title><link rel="stylesheet" href="./style.css?v=21"><link rel="stylesheet" href="./ship-ui.css?v=41"><link rel="stylesheet" href="./coldstore.css?v=32"><link rel="stylesheet" href="./catch-reveal.css?v=24"><link rel="stylesheet" href="./merchant-event.css?v=33"><link rel="stylesheet" href="./homeward.css?v=39"><link rel="stylesheet" href="./ending-record.css?v=40"></head><body>
+<main id="field" aria-label="3Dゲーム 漁船オフ">
+<svg class="ship-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="ic-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v8m0 4v8M2 12h8m4 0h8M5 5l5.5 5.5m3 3L19 19m0-14-5.5 5.5m-3 3L5 19"/></symbol>
+ <symbol id="ic-log" viewBox="0 0 24 24"><path d="M5 4h14v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 1-2Zm3 0v16m3-12h5m-5 4h5m-5 4h4"/></symbol>
+ <symbol id="ic-rod" viewBox="0 0 24 24"><path d="M3 21 16 4q2-2 4-1l-2 8v4a2 2 0 1 0 3 2M7 15l3 3"/><circle cx="8" cy="18" r="2"/></symbol>
+ <symbol id="ic-flare" viewBox="0 0 24 24"><path d="m8 16 5-5m-2 6 4-4M12 7V3m5 6 3-3m-1 8h3M7 8 5 6m10 13 2 2M3 21l3-1"/><path d="m5 13 1-3 3 4z"/></symbol>
+ <symbol id="ic-tv" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 3l5 4 4-4M7 10h9v6H7zm11 1h1m-1 3h1M8 19v2m8-2v2"/></symbol>
+ <symbol id="ic-camera" viewBox="0 0 24 24"><path d="M3 7h5l2-3h5l2 3h4v13H3Z"/><circle cx="12" cy="13" r="3.8"/><path d="M17.5 9.5h1"/></symbol>
+ <symbol id="ic-fuel" viewBox="0 0 24 24"><path d="M6 5h11l2 3v12H5V8Zm2 0V3h6v2m5 1 2 2M8 10l8 7m0-7-8 7"/></symbol>
+ <symbol id="ic-radio" viewBox="0 0 24 24"><path d="M7 8V3m-3 6h15l2 2v9H3v-9Zm3 4h7v3H7zm10-1h1m-1 3h1M10 3q4 0 4 4m-4-6q6 0 6 6"/></symbol>
+ <symbol id="ic-hit" viewBox="0 0 24 24"><path d="M5 13V8l3-1 1-3h3l1 2 3-1 2 2 3 1v7l-5 5H9l-4-4Z"/><path d="M9 8v3m4-4v4m4-4v5"/></symbol>
+ <symbol id="ic-talk" viewBox="0 0 24 24"><path d="M4 6h16v11h-8l-4 4v-4H4Z"/><path d="M8 10h8m-8 3h5"/></symbol>
+</svg>
+<div id="view"></div><div id="vignette"></div><div id="tensionFlash" aria-hidden="true"></div><div id="flash" class="flash"></div><div id="waterfilm" aria-hidden="true"></div><div id="names"></div>
+<div id="catchReveal" hidden>
+ <div class="catch-glow" aria-hidden="true"></div><div class="catch-rays" aria-hidden="true"></div><div class="catch-rings" aria-hidden="true"></div><div class="catch-sparks" aria-hidden="true"></div>
+ <article class="catch-title" aria-hidden="true">
+  <div class="catch-frame">
+   <header class="catch-card-head"><span><i>✦</i> 北海沖 · 水揚げ記録</span><span>図鑑 <b id="catchNo"></b></span></header>
+   <div class="catch-portrait"><div class="catch-sonar"></div><img id="catchArt" alt="" decoding="sync"></div>
+   <div class="catch-nameplate"><span class="catch-get">GET!</span><strong id="catchName" class="catch-name"></strong></div>
+   <div class="catch-payout"><span id="catchPriceLabel"></span><div><strong id="catchAmount"></strong><span class="catch-yen">円</span></div></div>
+   <footer class="catch-card-foot"><span>漁船オフ / 北海操業</span><span id="catchLabel"></span></footer>
+  </div>
+ </article>
+</div>
+<div id="catchAnnounce" class="catch-sr" role="status" aria-live="polite"></div>
+<header id="hud" hidden>
+ <div class="heading"><span>漁船オフ</span><small id="clock">出港</small></div>
+ <div class="stats" aria-label="水揚げと返済">
+  <div class="payout" role="group" aria-label="山分けの計算">
+   <div class="payout-value"><small id="poolLabel">船の売上</small><strong id="pool">0円</strong></div>
+   <span class="money-op">÷</span>
+   <div class="payout-value crew-count"><small>乗船中</small><strong id="crewCount">5人</strong></div>
+   <span class="money-op">=</span>
+   <div class="payout-value payout-result"><small>あなたの取り分</small><strong id="share">0円</strong></div>
+  </div>
+  <div class="debt-box"><small>借金残高</small><strong id="debt">100,000,000円</strong><progress id="repay" aria-label="借金の返済進捗" max="100" value="0"></progress></div>
+ </div>
+ <button id="logbutton" aria-label="漁獲帳を開く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Zm1 0v17m3-13h5m-5 3h5m-5 3h4"/></svg><span>漁獲帳</span></button>
+</header>
+<div id="actionHint" hidden><div class="eyebrow" id="phaseTag">航海中</div><div id="prompt"></div><div id="returnHint" hidden><span id="returnArrow" aria-hidden="true">↑</span><span id="returnText">帰港するには、操舵室のスイッチへ</span></div></div>
+<div id="raidIntro" hidden aria-hidden="true"><div><small>北海沖　/　信号弾に反応あり</small><strong>霧の向こうの海賊船</strong></div></div>
+<div id="pirateMark" hidden aria-hidden="true"><i></i></div>
+<div id="raidSail" class="raid-mark" hidden aria-hidden="true"></div>
+<div id="raidPlank" class="raid-mark" hidden aria-hidden="true"></div>
+<div id="raidRope" class="raid-mark" hidden aria-hidden="true"></div>
+<div id="focus" hidden><span></span><b id="targetname"></b></div>
+<div id="meter" hidden>
+ <div class="meterline"><div><b id="meterTitle">糸の張り</b><small id="meterCue"></small></div><strong id="meterValue"></strong></div>
+ <div class="track"><i id="fill"></i><span id="danger"></span></div>
+ <div id="fishStamina" hidden><span>魚の体力</span><div><i id="fishEnergy"></i></div></div><div class="tug" id="tug"><span>左</span><div><b id="hazardA"></b><b id="hazardB" hidden></b><i id="tugNeed" hidden></i><i id="tugYou"></i></div><span>右</span></div>
+ <div id="raidStatus" hidden>
+  <div class="part-line"><span id="sailLabel"></span><span id="plankLabel"></span></div>
+  <div id="towAlarm" hidden><b id="towNote"></b><i id="towBar"></i></div>
+ </div>
+ <div id="pirateHeat" class="heat-view" hidden><span>砲座の熱</span><progress id="heatValue" aria-label="砲座の熱" max="100" value="0"></progress><b id="heatNote"></b></div>
+</div>
+<span id="rodStatus" class="rod-status" role="status" aria-live="polite" hidden></span>
+<div id="rodCue" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 24h31m-13-13 13 13-13 13"/></svg></div>
+<aside id="rodHelp" hidden aria-label="釣りのスワイプ操作"><span><b>↓</b><i id="rodDown">リールを巻く</i></span><span><b>↔</b><i>竿を振る</i></span></aside>
+<div id="merchantEvent" hidden>
+ <header class="merchant-case"><span id="merchantEventType"></span><strong id="merchantEventTitle"></strong></header>
+ <span id="merchantEventStatus" hidden></span>
+ <div class="merchant-choices" id="mirrorChoices" hidden><button data-choice="left">左のヌーさんを突き落とす</button><button data-choice="right">右のヌーさんを突き落とす</button></div>
+ <div class="merchant-choices" id="crabChoices" hidden><button data-choice="arrow">矢印のカゴに掛ける</button><button data-choice="fish">高級魚の箱に掛ける</button></div>
+ <button id="crabPull" data-choice="pull" hidden>引く</button>
+ <div class="merchant-choices" id="salvageControls" hidden><button data-choice="haulLeft" id="salvageLeft">← 左へ引く</button><button data-choice="cut" id="salvageCut" aria-disabled="true">ロープが緩い</button><button data-choice="haulRight" id="salvageRight">右へ引く →</button></div>
+ <p id="merchantEventTip" hidden></p>
+</div>
+<div id="caption" hidden aria-live="polite"><b id="speaker"></b><span id="said"></span></div>
+<div id="impact" aria-hidden="true"></div>
+<div id="controls" hidden>
+ <div id="deckEvents" hidden><button id="buyOpen" hidden><svg class="ship-icon" aria-hidden="true"><use href="#ic-log"/></svg><span>商船の品を見る</span></button></div>
+ <div id="stick" aria-label="移動スティック" role="group"><span class="stickaxes">▲<br><br>◀　　　▶<br><br>▼</span><span id="knob"></span></div>
+ <div class="supply-tags" id="supplyTags" hidden>
+  <button id="supply-flare" class="supply-tag" hidden><svg class="ship-icon" aria-hidden="true"><use href="#ic-flare"/></svg><b>信号弾を取る</b></button>
+  <button id="supply-tv" class="supply-tag" hidden><svg class="ship-icon" aria-hidden="true"><use href="#ic-tv"/></svg><b>壊れたテレビを取る</b></button>
+  <button id="supply-fuel" class="supply-tag" hidden><svg class="ship-icon" aria-hidden="true"><use href="#ic-fuel"/></svg><b>燃料缶を取る</b></button>
+  <button id="supply-camera" class="supply-tag" hidden><svg class="ship-icon" aria-hidden="true"><use href="#ic-camera"/></svg><b>カメラを取る</b></button>
+ </div>
+ <button id="homeStation" hidden aria-label="帰港スイッチ">帰港スイッチ <small>E</small></button>
+ <div class="actions" id="actions">
+  <div id="items" class="itembar"><button id="tv"><svg class="ship-icon" aria-hidden="true"><use href="#ic-tv"/></svg><b>テレビを渡す</b><small>T</small></button><button id="camera"><svg class="ship-icon" aria-hidden="true"><use href="#ic-camera"/></svg><b>カメラを投げる</b><small>C</small></button><button id="flare"><svg class="ship-icon" aria-hidden="true"><use href="#ic-flare"/></svg><b>信号弾</b><small>R</small></button><button id="fuel"><svg class="ship-icon" aria-hidden="true"><use href="#ic-fuel"/></svg><b>燃料缶</b><small>F</small></button></div>
+  <div class="primaryrow"><button id="talk" class="minor"><svg class="ship-icon" aria-hidden="true"><use href="#ic-talk"/></svg><b>話す</b><small>E</small></button><button id="fish" class="mainaction"><svg class="ship-icon" aria-hidden="true"><use href="#ic-rod"/></svg><b>竿を投げる</b><small>SPACE</small></button><button id="punch" class="hit"><svg class="ship-icon" aria-hidden="true"><use href="#ic-hit"/></svg><b>殴る</b><small>Q</small></button></div>
+ </div>
+</div>
+<section id="intro" class="sheet">
+ <div class="chart-print" aria-hidden="true"></div>
+ <div class="voyage-code"><span>ZOO GAMES　/　操業記録</span><span>北海沖 · マグロ漁</span></div>
+ <div class="intro-card">
+  <p class="tag">第01航海 <span class="stamp-dot"></span> 出港待ち</p>
+  <h1>漁船<span>オフ</span></h1>
+  <p class="lead">借金一億。いくら持ち帰れる？</p>
+  <p class="strap">荒れる北海でマグロを釣れ。<br>水揚げは残った乗組員で山分けだ。</p>
+  <div class="introactions"><button id="start" class="cta"><svg class="ship-icon" aria-hidden="true"><use href="#ic-wheel"/></svg>出港する</button><button id="guide" class="guideBtn"><svg class="ship-icon" aria-hidden="true"><use href="#ic-log"/></svg>遊び方</button></div>
+  <button id="openEndings" class="guideBtn"><svg class="ship-icon" aria-hidden="true"><use href="#ic-log"/></svg>エンディング一覧</button>
+ </div>
+ <div class="voyage-plate" aria-label="乗船票"><span>乗船票 <small>DECK 01</small></span><div><b>船長</b><strong>鈴木</strong><b>乗船</b><strong>5人</strong></div></div>
+ <div class="voyage-foot"><span>一人称3D　/　スマホ横持ち・PC</span><span>効果音あり</span></div>
+</section>
+<section id="help" class="sheet pop" hidden><article class="panel"><div class="panelHead"><div><p class="tag">船内資料 01</p><h2>航海のしおり</h2></div><button id="closehelp" aria-label="閉じる">×</button></div>
+ <ul class="manual"><li><b>船内を歩く</b><span>左スティックで移動。右の画面をスワイプして見回す。PCは WASD とドラッグ。</span></li>
+ <li><b>アタリを取る</b><span>ウキが沈んで竿が引かれたら、すぐ同じボタンで合わせる。食いつく前なら竿を回収できる。足元ではなく海を狙おう。PCは Space。</span></li>
+ <li><b>マグロと綱引き</b><span>鳥や小魚のいる水面は大物の好機。突進中は指を離す。船底へ潜ったら、画面のどこでも左右にスワイプ。止まったら下にスワイプして巻く。船べりまで寄せれば自動で引き上げる。PCは矢印キーと Space。</span></li>
+ <li><b>取り分は山分け</b><span>全員の漁獲額を船の売上に。残っている人数で割った自分の取り分が、借金返済に回る。帰りたいときは操舵室の帰港スイッチへ。</span></li></ul>
+ <details><summary>変な航海をしたい人だけ</summary><p>ときどき船の横に商船が来る。寄ってきたら「商船の品を見る」で、船の資金から一点物を買える。買った物は甲板で使うと専用イベントが始まる。矢印に竿を投げる。オンダスや鈴木さんに手を出す。テレビは船室の机、カメラは甲板の木箱。テレビはオンダスの近くで渡せる。カメラは海に向けて投げられる。信号弾と燃料缶は船室の棚にある。信号弾は甲板で使おう。しばらくして沖の海賊船が近づく。「砲座へ」で前甲板に移動。撃つボタンは押しっぱなしで連射できる。船の動きと波を見ながら、光る弱点を狙おう。帆を破ると動きが鈍り、舷板を割ると奥の弱点も狙える。同じ所を撃ち続けず、照準を動かして追おう。魚箱に鉤が掛かったらロープを３発で切るか、先に船を撃退しよう。撃退したら操業に戻れる。燃料缶のあとに釣ると、何かがかかる。</p></details></article></section>
+<section id="endingIndex" class="sheet pop" role="dialog" aria-modal="true" aria-labelledby="endingIndexTitle" hidden>
+ <article class="panel">
+  <header class="panelHead"><div><p class="tag">北海漁業局 / 航海記録</p><h2 id="endingIndexTitle">エンディング一覧</h2></div><button id="closeEndings" aria-label="タイトルへ戻る">×</button></header>
+  <p class="record-count" id="endingCount"></p><ol id="endingList" class="record-list"></ol>
+ </article>
+</section>
+<section id="log" class="sheet pop" hidden><article class="panel"><div class="panelHead"><div><p class="tag">水揚げ集計票</p><h2>船の漁獲帳</h2></div><button id="closelog" aria-label="閉じる">×</button></div><div id="ledger"></div></article></section>
+<section id="buySheet" class="sheet pop story-sheet" role="dialog" aria-modal="true" aria-labelledby="buyTitle" hidden>
+ <article class="panel story-paper market-paper">
+  <header class="panelHead"><div><p class="tag">北海沖 · 海上補給</p><h2 id="buyTitle">流しの商船</h2></div><button id="buyClose" aria-label="品物一覧を閉じる">×</button></header>
+  <div class="merchant-balance"><span id="shopBerth">並走中</span><span>船の残り資金 <strong id="shopFunds">0円</strong></span></div>
+  <div id="shopGoods" class="merchant-goods"></div>
+  <div class="merchant-footer"><small>支払いは山分けする前の船の資金から。</small><button id="buyDecline">見送る</button></div>
+ </article>
+</section>
+<section id="homeSheet" class="sheet pop story-sheet" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
+ <article class="panel story-paper home-paper">
+  <header class="panelHead"><div><p class="tag">操舵室 · 帰港スイッチ</p><h2 id="homeTitle">港へ戻る？</h2></div><button id="homeCancel" aria-label="帰港を取り消す">×</button></header>
+  <div class="home-manifest"><span>取り分<strong id="homeShare"></strong></span><span>借金残り<strong id="homeDebt"></strong></span><span>帰港人数<strong id="homeCount"></strong></span></div>
+  <p id="homeNotice"></p>
+  <div class="story-actions"><button id="homeContinue">操業を続ける</button><button id="homeConfirm" class="accept-action">この内容で帰港する</button></div>
+ </article>
+</section>
+<div id="homeCut" hidden><span id="homeChapter">帰港中</span><b id="homeCutTitle">北海沖 · 港の灯り</b></div>
+<section id="end" class="sheet end" hidden>
+ <article class="panel voyage-report">
+  <div class="report-index"><span>北海漁業局 <small>／</small> 操業記録</span><span id="reportCode">航海終了</span></div>
+  <div class="report-layout">
+   <div class="report-copy"><p class="tag" id="endKind"></p><h2 id="endTitle"></h2><p id="endText"></p>
+    <div class="report-stats" id="reportStats" hidden>
+     <div><small>持ち帰り</small><strong id="reportShare"></strong></div><div><small>借金残高</small><strong id="reportDebt"></strong></div><div><small>帰港人数</small><strong id="reportCrew"></strong></div>
+    </div>
+    <div class="endstat" id="endMoney"></div>
+   </div>
+   <figure class="report-chart" id="reportChart" hidden><figcaption><span>海図 <b>01</b> / 北海孤島</span><span id="reportChartTime"></span></figcaption></figure>
+  </div>
+  <div id="homeEpilogue" hidden>
+   <div id="homeScan"><b id="homeScanText"></b><div id="homeRoster"></div></div>
+   <div id="homeLogs"></div>
+  </div>
+  <footer class="report-actions">
+   <button id="returnTitle" class="cta"><svg class="ship-icon" aria-hidden="true"><use href="#ic-wheel"/></svg>タイトルに戻る</button>
+   <button id="endlog" class="guideBtn">漁獲帳</button>
+   <button id="replayDock" class="guideBtn" hidden>着岸後を見直す</button>
+  </footer>
+ </article>
+</section>
+<div id="loadmsg">漁船を準備中…</div>
+</main>
+<script src="./three.js"></script><script src="./cast-data.js?v=33"></script><script type="module" src="./app.mjs?v=43"></script>
+</body></html>

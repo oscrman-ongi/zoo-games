@@ -1,0 +1,25 @@
+#merchantEvent{position:absolute;inset:0;z-index:7;pointer-events:none;color:#eefcf8;--me:#75e9d9;--case:#081b26e8}
+#merchantEvent[hidden],#merchantEvent [hidden]{display:none!important}
+#field[data-merchant-event="mirror"] #merchantEvent{--me:#9fdbeb}
+#field[data-merchant-event="crab"] #merchantEvent{--me:#ffd495}
+.merchant-case{position:absolute;top:clamp(7px,2vmin,20px);left:clamp(12px,3vw,40px);border-left:3px solid var(--me);padding:5px 12px 6px;background:linear-gradient(90deg,var(--case),#0b1c277d);text-shadow:0 2px 3px #000;box-shadow:0 5px 16px #0718225e}
+#merchantEventType{display:block;text-transform:uppercase;letter-spacing:.14em;font-size:clamp(12px,2.8vmin,15px);color:var(--me)}
+#merchantEventTitle{font-size:clamp(16px,4.2vmin,27px);font-weight:850;line-height:1.25}
+#merchantEventStatus{position:absolute;top:clamp(8px,3vmin,24px);right:clamp(12px,3vw,40px);font-size:clamp(14px,3.4vmin,17px);font-weight:800;font-variant-numeric:tabular-nums;padding:7px 11px;background:var(--case);border:1px solid #a8d6d780}
+.merchant-choices{position:absolute;left:50%;bottom:clamp(20px,8vmin,53px);transform:translateX(-50%);display:flex;gap:clamp(8px,3vw,32px);width:max-content;max-width:96%}
+#merchantEvent button{color:#f4fdf9;pointer-events:auto;min-height:43px;font-size:clamp(14px,3.6vmin,19px);font-weight:800;background:#142f3ceb;border:1px solid #84aaa9;border-radius:4px;padding:5px clamp(10px,2.8vw,27px);box-shadow:inset 0 -2px #071b24,0 3px 9px #0008}
+#merchantEvent button:active{transform:translateY(1px);background:#27554f}
+#merchantEvent #crabPull{position:absolute;bottom:clamp(20px,8vmin,53px);right:clamp(12px,4vw,44px);color:#c3d2cb}
+#merchantEvent #crabPull.go{background:#276a57;color:#fff4cd;border-color:#ffdb85;box-shadow:0 0 16px #e9c85c77}
+#merchantEventTip{position:absolute;bottom:clamp(2px,1.2vmin,10px);left:50%;transform:translateX(-50%);margin:0;text-align:center;width:max-content;max-width:94%;font-size:clamp(13px,3vmin,17px);font-weight:750;padding:3px 9px;background:var(--case);color:var(--me);text-shadow:0 2px 4px #000}
+#merchantEvent[data-stage="win"] #merchantEventTip,#merchantEvent[data-stage="lose"] #merchantEventTip{bottom:9%;font-size:clamp(18px,5vmin,34px);padding:7px 13px}
+#field[data-merchant-event] #caption{bottom:4%;z-index:8}
+#field[data-merchant-event] #merchantEvent[data-stage="play"]~#caption{display:none}
+#merchantEvent[data-compare='water'] #merchantEventStatus{color:#a0f2ff;border-color:#60cbd5}
+#merchantEvent[data-compare='deck'] #merchantEventStatus{color:#f5dbaf;border-color:#d7b179}
+
+#merchantEvent #salvageControls{gap:clamp(4px,1.5vmin,9px)}
+#merchantEvent #salvageControls button{padding-inline:clamp(6px,1.8vmin,15px)}
+#merchantEvent #salvageControls .hint{border-color:#eaca7c}
+#merchantEvent #salvageCut[aria-disabled=true]{color:#bfd0d4}
+#merchantEvent #salvageCut.go{background:#d59835;color:#152532;border-color:#fff0a9}

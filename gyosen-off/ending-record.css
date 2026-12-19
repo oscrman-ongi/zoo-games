@@ -1,0 +1,24 @@
+#endingIndex .panel{width:min(780px,91%);max-height:92%;background:repeating-linear-gradient(transparent 0 28px,#abc6ba0d 28px 29px),linear-gradient(149deg,#213e42,#10242c);color:#e6efdc;border:1px solid #929a7a;box-shadow:0 0 0 4px #0f222a,0 15px 52px #0009;padding:clamp(12px,4vmin,26px)}
+#endingIndex h2{color:#f5f6dc;font-size:clamp(23px,5.2vmin,37px);margin:.16em 0}
+#endingIndex .tag{color:#9cd4c8}
+#endingIndex .record-count{font-size:13px;letter-spacing:.07em;margin:4px 0 12px;color:#b9d6c9}
+#endingIndex .record-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:0}
+.record-entry{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;min-height:45px;padding:6px 8px;border:1px solid #82968a66;border-left:2px solid #b3a06b;background:#0e222c9c}
+.record-entry:not(.is-known){color:#8ba5a1;border-left-color:#516f6c}
+.record-entry>span{grid-row:span 2;align-self:center;font:bold 14px ui-monospace,monospace;color:#80a49a}
+.record-entry b{font-size:clamp(10px,3.2vmin,15px);line-height:1.25}
+.record-entry small{font-size:13px;line-height:1.4;color:#b8cfc6;overflow-wrap:anywhere}
+.record-entry:not(.is-known){row-gap:3px;align-content:center}
+#endingIndex .panel{min-height:0;touch-action:pan-y}
+#endingIndex .record-list{touch-action:pan-y}
+.record-entry.is-known small{color:#e7d99c}
+#returnHint{margin-top:4px;padding-top:4px;border-top:1px solid #e6a76e50;color:#ffe0a1;font-size:clamp(10px,2.9vmin,13px);font-weight:800;white-space:nowrap}
+#returnArrow{display:inline-grid;place-items:center;margin-right:5px;width:1.2em;height:1.2em;line-height:1;font-size:1.18em}
+@media(max-width:670px){#endingIndex .record-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Keep the view clear while walking the deck. */
+#actionHint.deck-hint{top:clamp(61px,14%,82px);left:max(15px,env(safe-area-inset-left));transform:none;min-width:0;max-width:min(64%,300px);padding:4px 8px;text-align:left;border-left-width:2px;background:#0d2633c2;box-shadow:none}
+#actionHint.deck-hint #prompt{font-size:11px}
+#actionHint.deck-hint #returnHint{font-size:11px;white-space:normal}
+#actionHint.deck-hint #prompt[hidden]+#returnHint{margin:0;padding:0;border:0}
+#openEndings{display:flex;width:max-content;max-width:100%;align-items:center;gap:7px;margin:7px 0 0;color:#f5f6dc;background:#132e3a;border-color:#a8c7bc8c}
+#openEndings .ship-icon{width:15px;height:15px}
