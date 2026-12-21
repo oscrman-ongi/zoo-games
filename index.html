@@ -23,6 +23,7 @@ li{min-width:0}
 .card{display:grid;grid-template-columns:clamp(81px,24vw,128px) minmax(0,1fr);gap:12px;align-items:start;height:100%;padding:11px;min-height:146px;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:16px;background:linear-gradient(122deg,#2a3346,#242a38 65%);box-shadow:0 5px 15px #090e1a4d}
 .card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .art{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#344056;align-self:start;box-shadow:0 4px 10px #0c122874}
+.art[src="garu-mansion/garu.png"]{object-fit:contain;padding:5%;background:radial-gradient(circle at 38% 28%,#633f47,#251c35)}
 .copy{display:grid;gap:3px;padding:0 1px}
 .genre{font-size:14px;font-weight:800;color:#aabfdc}
 h3{font-size:clamp(16px,4.15vw,19px);font-weight:800;line-height:1.28;overflow-wrap:anywhere}
@@ -42,7 +43,6 @@ footer{text-align:center;margin:26px 0 5px;font-size:14px;color:#9ca9c0}
 .infinite{font:bold 24px/.8 system-ui,sans-serif;color:var(--gold);margin-top:-2px}
 .poster{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;background:repeating-linear-gradient(135deg,#ffffff08 0 1px,transparent 1px 17px),radial-gradient(circle at 40% 30%,#3f4256,#222638);border:1px solid #45536f}
 .poster span{text-align:center;font:bold 12px/1.2 system-ui,sans-serif;letter-spacing:.09em;color:#c7cae4}
-.garu-mansion{background:repeating-linear-gradient(135deg,#ffffff08 0 1px,transparent 1px 17px),radial-gradient(circle at 40% 30%,#5b4b46,#2b2532)}
 .defense-hazard{background:repeating-linear-gradient(135deg,#ffffff08 0 1px,transparent 1px 17px),radial-gradient(circle at 40% 30%,#335550,#1e2a35)}
 .badge{border-radius:5px;background:#393246;border:1px solid #665675;padding:2px 7px;color:#e3caed}
 .coming{border-style:dashed}
@@ -54,13 +54,25 @@ footer{text-align:center;margin:26px 0 5px;font-size:14px;color:#9ca9c0}
   <div class="section"><h2 id="games">ゲーム一覧</h2><span class="count">11タイトル</span></div>
   <ul>
       <li>
-        <a class="card" href="gyosen-off/" aria-labelledby="gyosen-off-title" aria-describedby="gyosen-off-desc">
+        <a class="card" href="garu-mansion/" aria-labelledby="garu-mansion-title" aria-describedby="garu-mansion-desc">
+          <img class="art" src="garu-mansion/garu.png" alt="" width="446" height="480">
+          <div class="copy">
+            <span class="genre">探索</span>
+            <h3 id="garu-mansion-title">ガルおじ邸探索</h3>
+            <p class="desc" id="garu-mansion-desc">高級住宅から金目の物を盗み取れ！<br>武器でガルおじを気絶させ鍵を取って脱出せよ！</p>
+            <div class="rating" id="garu-mansion-rating"><span class="badge">NEW</span></div>
+            <div class="models"><span class="model-label">制作モデル</span><span class="model">GPT Astra 6.3</span></div>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="gyosen-off/" aria-labelledby="gyosen-off-title" aria-describedby="gyosen-off-desc gyosen-off-rating">
           <img class="art" src="thumbs/gyosen-off.svg" alt="" width="600" height="600">
           <div class="copy">
             <span class="genre">3D釣りアクション・横画面</span>
             <h3 id="gyosen-off-title">漁船オフ</h3>
             <p class="desc" id="gyosen-off-desc">荒海でマグロを釣って、株の借金を返せ！ 海賊やクラーケンを切り抜け、釣果と仲間の行方で変わるエンディングへ。</p>
-            <div class="rating"><span class="badge">NEW</span></div>
+            <div class="rating" id="gyosen-off-rating"><span>おすすめ度</span><span class="stars" aria-hidden="true">★★★<span class="dim">☆☆</span></span><span class="score">3<span>/5</span></span></div>
             <div class="models"><span class="model-label">制作モデル</span><span class="model">GPT Astra 6.3</span></div>
           </div>
         </a>
@@ -160,18 +172,6 @@ footer{text-align:center;margin:26px 0 5px;font-size:14px;color:#9ca9c0}
             <div class="models"><span class="model-label">制作モデル</span><span class="model">Claude Opus 5.5</span><span class="model">Muse Spark 1.3</span></div>
           </div>
         </a>
-      </li>
-      <li>
-        <article class="card coming" aria-labelledby="garu-mansion-title" aria-describedby="garu-mansion-desc">
-          <div class="poster garu-mansion" aria-hidden="true"><span>COMING<br>SOON</span></div>
-          <div class="copy">
-            <span class="genre">探索</span>
-            <h3 id="garu-mansion-title">ガルおじ邸探索</h3>
-            <p class="desc" id="garu-mansion-desc">高級住宅から金目の物を盗み取れ！<br>武器でガルおじを気絶させ鍵を取って脱出せよ！</p>
-            <div class="rating" id="garu-mansion-rating"><span class="badge">準備中</span></div>
-            <div class="models"><span class="model-label">制作モデル</span><span class="model">GPT Astra 6.3</span></div>
-          </div>
-        </article>
       </li>
       <li>
         <article class="card coming" aria-labelledby="defense-hazard-title" aria-describedby="defense-hazard-desc">

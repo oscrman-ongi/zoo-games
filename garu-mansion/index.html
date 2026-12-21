@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#100e19">
+<title>ガルおじ邸探索</title>
+<meta name="description" content="ガルおじが巡回する豪邸で宝を集め、部屋の鍵を奪って脱出する一人称3Dステルスゲーム。">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="game.css">
+</head>
+<body>
+<main id="shell" class="actor-3d" aria-label="ガルおじ邸探索">
+ <canvas id="view" aria-label="一人称3Dゲーム画面"></canvas>
+ <div class="vignette"></div><div id="damage" class="damage"></div>
+ <section class="hud" id="hud" hidden aria-label="ゲームの状態">
+  <div class="stats">
+   <div class="ph"><span>ガルおじ邸探索</span><strong id="zone">庭園</strong></div>
+   <div class="stat"><span>回収額 / 目標</span><strong id="money">¥0</strong><div class="goalbar"><i id="progress"></i></div><small id="nextRank" class="next-rank">Cまで ¥4,500,000</small></div>
+   <div class="stat guard" id="guard"><span id="guardLabel">ガルおじ <b id="guardBearing"></b></span><strong id="timer">巡回中</strong></div>
+  </div>
+  <div class="util"><button id="mapBtn" aria-label="見取り図" aria-controls="fieldmap" aria-expanded="false" title="見取り図 M">地図</button><button id="mute" aria-label="消音" aria-pressed="false">♪</button><button id="pause" aria-label="一時停止" title="一時停止 Esc">Ⅱ</button></div>
+  <div class="vital"><div id="health">◆ ◆ ◆</div><div id="gear"></div><span id="duelBearing" class="duel-bearing"></span></div>
+  <div id="statusLine" class="statusline">入口を探そう</div>
+  <div id="fieldmap" class="map-panel" hidden>
+   <div class="map-top"><h2 id="mapTitle">1F 見取り図</h2><span id="mapAlbum"></span></div>
+   <canvas id="map" width="252" height="180" aria-label="現在地と入口・展示品"></canvas>
+   <div class="map-legend"><b>●</b> 入口・階段　<b>●</b> 宝　<b>◆</b> 玄関鍵　<b>■</b> 端末　<b>□</b> 音　<b>↑</b> 自分</div>
+   <div class="map-brief">
+    <strong id="mapPair"></strong>
+    <span id="mapHome"></span><span id="mapEast"></span>
+    <small id="mapNote"></small>
+   </div>
+  </div>
+ </section>
+ <section class="scene-ui" id="sceneUI" hidden>
+  <div id="duel" class="duel" hidden>
+   <div class="duel-top"><span id="duelTitle">ガルおじ</span><b id="duelCue"></b></div>
+   <div class="duel-meter"><i id="duelFill"></i><em id="duelPerfect" hidden></em></div>
+   <div id="duelHelp" class="duel-help"></div>
+   <div id="duelPosture" class="duel-posture" hidden><span>ガルおじの体勢</span><div class="duel-posture-track"><i id="duelPostureFill"></i></div></div>
+  </div>
+  <div id="duelBurst" class="duel-burst" aria-hidden="true" hidden></div>
+  <div id="hand-tool" class="hand-tool" hidden><svg viewBox="0 0 110 136" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+   <defs>
+    <!-- Small, native paint servers. The hand, tool and witness marks all move as one. -->
+    <linearGradient id="kit-chrome">
+     <stop stop-color="#132034"/><stop offset=".12" stop-color="#4d637f"/><stop offset=".33" stop-color="#eefaff"/>
+     <stop offset=".46" stop-color="#f5ffff"/><stop offset=".55" stop-color="#8299b0"/><stop offset=".69" stop-color="#344659"/>
+     <stop offset=".83" stop-color="#8c9ba1"/><stop offset="1" stop-color="#d4e7f0"/>
+    </linearGradient>
+    <linearGradient id="kit-face" x1=".12" y1="0" x2=".84" y2=".84">
+     <stop stop-color="#fff"/><stop offset=".32" stop-color="#b9d0e0"/><stop offset=".54" stop-color="#fdfaf2"/>
+     <stop offset=".57" stop-color="#9aafc5"/><stop offset="1" stop-color="#586b7e"/>
+    </linearGradient>
+    <linearGradient id="kit-glint" x2=".22" y2="1">
+     <stop stop-color="#eafcff"/><stop offset=".38" stop-color="#718fa5"/><stop offset=".50" stop-color="#405666"/>
+     <stop offset=".55" stop-color="#2a3746"/><stop offset=".75" stop-color="#96acb8"/><stop offset="1" stop-color="#eef5f9"/>
+    </linearGradient>
+    <linearGradient id="kit-gold" x1=".1" y1="0" x2=".89" y2=".36">
+     <stop stop-color="#753e19"/><stop offset=".19" stop-color="#c2883f"/><stop offset=".38" stop-color="#ffe5a0"/>
+     <stop offset=".59" stop-color="#b67832"/><stop offset=".83" stop-color="#edb961"/><stop offset="1" stop-color="#825328"/>
+    </linearGradient>
+    <linearGradient id="kit-metal">
+     <stop stop-color="#080f1f"/><stop offset=".22" stop-color="#324864"/><stop offset=".37" stop-color="#7995aa"/>
+     <stop offset=".46" stop-color="#2f4458"/><stop offset=".77" stop-color="#11182b"/><stop offset="1" stop-color="#3a4b62"/>
+    </linearGradient>
+    <linearGradient id="kit-oak" x1="0" y1="0" x2="1" y2=".12">
+     <stop stop-color="#411e17"/><stop offset=".19" stop-color="#8c3e20"/><stop offset=".42" stop-color="#dd8752"/>
+     <stop offset=".64" stop-color="#a14b29"/><stop offset=".88" stop-color="#612719"/><stop offset="1" stop-color="#3e1b19"/>
+    </linearGradient>
+    <linearGradient id="kit-brass" x1="0" y1="0" x2=".12" y2="1">
+     <stop stop-color="#ffeeb2"/><stop offset=".38" stop-color="#d8923b"/><stop offset="1" stop-color="#754524"/>
+    </linearGradient>
+    <linearGradient id="kit-fibre" x1=".18" y1=".04" x2=".72" y2=".93">
+     <stop stop-color="#e6bd80"/><stop offset=".2" stop-color="#ffe6ac"/><stop offset=".53" stop-color="#d69b53"/>
+     <stop offset=".71" stop-color="#f1c67d"/><stop offset="1" stop-color="#996030"/>
+    </linearGradient>
+    <linearGradient id="kit-strap">
+     <stop stop-color="#69251b"/><stop offset=".36" stop-color="#d9532b"/><stop offset=".6" stop-color="#f58e4a"/>
+     <stop offset="1" stop-color="#86341f"/>
+    </linearGradient>
+    <linearGradient id="kit-volt" x2=".35" y2="1">
+     <stop stop-color="#fff6b1"/><stop offset=".29" stop-color="#ffc73a"/><stop offset=".64" stop-color="#f09019"/>
+     <stop offset="1" stop-color="#ac4b18"/>
+    </linearGradient>
+    <linearGradient id="kit-jacket" x1="0" y1=".42" x2=".84" y2=".07">
+     <stop stop-color="#10182a"/><stop offset=".17" stop-color="#25344d"/><stop offset=".40" stop-color="#3e5264"/>
+     <stop offset=".64" stop-color="#1a2b41"/><stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+    <linearGradient id="kit-glove" x1=".25" y1="0" x2=".4" y2="1">
+     <stop stop-color="#728197"/><stop offset=".22" stop-color="#445468"/><stop offset=".63" stop-color="#29394b"/>
+     <stop offset=".9" stop-color="#121c2b"/><stop offset="1" stop-color="#26364b"/>
+    </linearGradient>
+    <linearGradient id="kit-leather" x1=".05" y1=".06" x2="1" y2=".7">
+     <stop stop-color="#ac7147"/><stop offset=".36" stop-color="#653b28"/><stop offset=".83" stop-color="#39251e"/><stop offset="1" stop-color="#221b20"/>
+    </linearGradient>
+    <radialGradient id="hunter-burst"><stop stop-color="#ffffef"/><stop offset=".35" stop-color="#ffdf8b"/><stop offset="1" stop-color="#f99b40" stop-opacity="0"/></radialGradient>
+    <linearGradient id="kit-trail"><stop stop-color="#fff8cd" stop-opacity=".95"/><stop offset=".44" stop-color="#fff4b3" stop-opacity=".48"/><stop offset="1" stop-color="#ffdfa5" stop-opacity="0"/></linearGradient>
+    <radialGradient id="kit-halo"><stop stop-color="#ecffff" stop-opacity=".97"/><stop offset=".34" stop-color="#33eaff" stop-opacity=".72"/><stop offset="1" stop-color="#2493ff" stop-opacity="0"/></radialGradient>
+    <pattern id="kit-wrap" width="6" height="6" patternUnits="userSpaceOnUse">
+     <path d="m-1 1 8 4m-8-1 8 4" stroke="#9ab4bf" stroke-width=".7" opacity=".66"/>
+     <path d="m-1 2 8 4m-8-1 8 4" stroke="#101822" stroke-width="1" opacity=".82"/>
+    </pattern>
+    <g id="kit-grip" stroke="#0e1727">
+     <path d="M44 94C41 85 47 82 53 84L68 90C76 89 83 93 86 100L89 111Q86 123 74 125L55 119Q43 115 44 94Z" fill="url(#kit-glove)" stroke-width="2"/>
+     <path d="M54 115 75 118 84 109 87 115 81 125 62 132 48 123Z" fill="#172335" stroke-width="1.4"/>
+     <g fill="url(#kit-glove)" stroke-width="1.45">
+      <path d="M50 81Q43 80 41 86 39 92 45 96L58 97Q63 96 61 90L59 87Z"/>
+      <path d="M46 93Q40 91 39 97 37 101 43 105L59 106Q64 103 61 99L55 96Z"/>
+      <path d="M45 103Q40 101 41 108 41 112 48 114L60 114Q65 112 63 108L57 105Z"/>
+      <path d="M48 112Q43 113 47 119L56 123Q63 123 65 117L58 113Z"/>
+     </g>
+     <path d="m44 86 5-2 8 4m-15 9 5-1 8 2m-11 8 8 1m-3 8 6 1" stroke="#97a7ba" opacity=".8" stroke-width="1.3" fill="none"/>
+     <path d="M74 114Q67 108 68 100L61 93 53 92C48 90 44 86 47 82Q51 77 56 80L68 84C74 84 82 89 84 94L89 105Q90 114 84 118Z" fill="url(#kit-glove)" stroke-width="1.9"/>
+     <path d="M51 82 58 82 68 86 74 86 80 92 72 93 65 89 55 87Z" fill="#a6adac" stroke="none" opacity=".62"/>
+     <path d="m62 84-3 8m11-6-4 9M72 100l10-4m-9 7 11-3" fill="none" stroke-width="1.1"/>
+     <path d="m78 103 7-1 2 8-6 5-7-3Z" fill="url(#kit-leather)" stroke="#30221f" stroke-width="1.2"/>
+     <path d="m77 105 6-1 1 6-5 2" stroke="#dbad78" fill="none" stroke-dasharray="1.2 2" stroke-width=".9"/>
+    </g>
+   </defs>
+   <!-- Extra sleeve below the frame stays attached during accelerated swings. -->
+   <g style="transform-origin:65px 116px;transform:rotate(calc(-.72 * var(--strike-angle,0deg)))">
+    <path d="M48 114 79 104Q91 121 103 142L172 237 94 266 57 154Z" fill="url(#kit-jacket)" stroke="#0c1423" stroke-width="2.4"/>
+    <path d="M68 137 91 123 128 184 115 182 98 163 103 181Z" fill="#546a80" opacity=".7"/>
+    <path d="M91 119 82 134 102 152 96 134 109 146ZM63 155 83 164 95 183 85 178 76 188Z" fill="#121d31"/>
+    <path d="m67 154 24 42m9-65 42 63" fill="none" stroke="#748398" stroke-width="1.25" stroke-dasharray="3 2"/>
+    <path d="M47 116 82 105 95 124Q81 140 57 139Z" fill="url(#kit-glove)" stroke="#0a1526" stroke-width="2.3"/>
+    <path d="M50 123 87 111 91 118Q74 130 54 133Z" fill="url(#kit-leather)" stroke="#191b26" stroke-width="1.15"/>
+    <path d="M54 124 87 113M57 131Q73 127 86 120" stroke="#d9ae78" stroke-width=".84" stroke-dasharray="2 2" fill="none"/>
+    <path d="m71 117 11-4 4 9-12 5Z" fill="#30201b" stroke="url(#kit-gold)" stroke-width="2.5"/>
+    <path d="m80 119 4-2" fill="none" stroke="#ffdc88" stroke-width="1.6"/>
+   </g>
+   <g class="hand-club">
+    <g transform="rotate(-14 58 101)">
+     <path d="M54 21 62 21 63 98 53 98Z" fill="url(#kit-chrome)" stroke="#162637" stroke-width="1.35"/>
+     <path d="M57 25 56 73" stroke="#e9f9ff" stroke-width="1.1"/>
+     <path d="M53 29 51 14 62 13 63 29Z" fill="url(#kit-metal)" stroke="#213247" stroke-width="1.4"/>
+     <path d="M53 27H63M53 31H63" stroke="url(#kit-gold)" stroke-width="2.15"/>
+     <path d="M51 69Q57 67 65 69L67 125Q58 128 49 124Z" fill="url(#kit-metal)" stroke="#0b1729" stroke-width="1.9"/>
+     <path d="M51 73H65L67 123H49Z" fill="url(#kit-wrap)"/>
+     <path d="M52 71 64 71M51 76 65 76M51 122 65 123" stroke="url(#kit-gold)" stroke-width="2.2"/>
+     <!-- Forged iron with a polished perimeter and recessed, scored striking face. -->
+     <path d="M60 6Q62 10 62 23L53 23Q53 17 45 18L10 24Q2 24 0 17L-1 3Q0-6 9-7L51-5Q59-4 60 6Z" fill="url(#kit-glint)" stroke="#101e31" stroke-width="2.35"/>
+     <path d="M0 7 5 15 14 16 49 12 54 16 46 18 9 24Q0 24 0 15Z" fill="#24394e"/>
+     <path d="M4 16 13 20 47 15M5-2Q6-4 12-4L49-2Q57-2 58 7" stroke="#ebf9fe" stroke-width="1.65" fill="none"/>
+     <path d="M7-3Q4-2 4 3L6 13Q7 17 13 16L46 12Q51 11 51 3L46 0Z" fill="url(#kit-face)" stroke="#445a70" stroke-width="1.1"/>
+     <path d="M10 1 45 2M10 4 45 4.5M11 7 45 7M11 10 43 9M12 13 40 11" stroke="#354959" stroke-width="1.08"/>
+     <path d="M11 2 43 3M12 8 44 8M14 14 33 12.5" stroke="#f4ffff" stroke-width=".66"/>
+     <path d="M53 1Q57 6 57 20" stroke="#f8ffff" stroke-width="1.4" fill="none"/>
+    </g>
+    <use href="#kit-grip"/>
+   </g>
+   <!-- The same grip and sleeve as the other equipment. The free swing runs
+        on the player's attack clock, then hands off to 3D during a duel. -->
+   <g class="hand-katana">
+    <g transform="rotate(-21 58 101)">
+     <path d="M54 61Q56 5 44-63Q55-57 60-34Q69 13 65 61Z" fill="url(#kit-face)" stroke="#132433" stroke-width="1.65"/>
+     <path d="M54 60Q56 8 44-62L52-43Q64 14 59 60Z" fill="url(#kit-metal)"/>
+     <path d="M62 56Q65 5 53-40L45-61Q57-48 61-23Q68 13 65 60Z" fill="#e9ffff"/>
+     <path d="M62 55Q60 45 63 40T62 31Q61 23 63 17L61 11 61 5 58-3 59-10 56-18 57-24 53-34" fill="none" stroke="#688296" stroke-width=".86"/>
+     <path d="M56 26L54-11M58 36 57 43" stroke="#c2efff" stroke-width="1.15"/>
+     <path d="M52 50H66V65H51Z" fill="url(#kit-gold)" stroke="#3d2b25" stroke-width="1.25"/>
+     <path d="M53 65H65L67 127Q58 132 50 127Z" fill="#13263e" stroke="#101d2d" stroke-width="2"/>
+     <path d="M53 72 65 81M53 81 65 72M53 80 65 89M53 89 65 80" stroke="#ae4141" fill="none" stroke-width="2.6"/>
+     <path d="M51 124Q59 127 65 124" fill="none" stroke="url(#kit-brass)" stroke-width="4"/>
+     <ellipse cx="59" cy="65" rx="25" ry="7.1" stroke="url(#kit-gold)" stroke-width="2.6" fill="#1d2532"/>
+     <path d="M39 66Q44 69 45 63T50 67M66 67Q72 60 76 65L79 64" stroke="#e2b65f" stroke-width="1.4" fill="none"/>
+     <path d="M53 69H65L66 74H52Z" fill="url(#kit-gold)" stroke="#332334" stroke-width=".9"/>
+    </g>
+    <use href="#kit-grip"/>
+   </g>
+   <g class="hand-longsword">
+    <g transform="rotate(-16 58 101)">
+     <path d="M58-71 67-45 74 37 72 58H44L42 37 49-45Z" fill="url(#kit-glint)" stroke="#172d42" stroke-width="2"/>
+     <path d="M58-69 49-43 44 38 48 56 56 36Z" fill="url(#kit-face)"/>
+     <path d="M58-69 68-42 72 36 63 52 60-38Z" fill="url(#kit-chrome)" opacity=".89"/>
+     <path d="M58-49 63 34 58 53 53 35Z" fill="#1c344c" stroke="#d4edfc" stroke-width=".9"/>
+     <path d="M58 44 55 28 58-14 61 28Z" fill="url(#kit-gold)"/>
+     <path d="M50 61H66L68 126 59 134 49 127Z" fill="#842d34" stroke="#2f202a" stroke-width="2"/>
+     <path d="m50 69 16 5-16 5 16 6-16 6M49 124 65 127" stroke="url(#kit-brass)" stroke-width="2.5" fill="none"/>
+     <path d="M9 71 18 51 46 48 58 34 71 48 99 51 108 71 76 62 58 74 40 62Z" fill="url(#kit-gold)" stroke="#322539" stroke-width="2"/>
+     <path d="M10 70 27 55 43 55 57 45 72 55 89 55 107 70 76 62 58 74 40 62Z" fill="#835431"/>
+     <path d="M16 57 42 51M74 51 100 57" fill="none" stroke="#fff0af" stroke-width="1.9"/>
+     <path d="M58 39 71 56 58 74 45 56Z" fill="url(#kit-brass)" stroke="#57322a" stroke-width="1.15"/>
+     <path d="M58 45 66 56 58 68 50 56Z" fill="#a92f39" stroke="#562338" stroke-width="1.4"/>
+     <path d="M58 46 59 55 51 56Z" fill="#ffa177"/><path d="M59 55 65 56 58 67Z" fill="#e95b41"/>
+    </g>
+    <use href="#kit-grip"/>
+   </g>
+   <g class="hand-saber">
+    <g transform="rotate(-24 58 101)">
+     <path d="M59 53Q129-37 202-6L183-5Q138 2 59 62Z" class="blade-trail" fill="#4defff"/>
+     <g fill="none">
+      <path d="M59 58V-57" stroke="#0fa8ff" stroke-width="42" opacity=".13"/>
+      <path d="M59 58V-57" stroke="#13eaff" stroke-width="31" opacity=".28"/>
+      <path d="M59 58V-57" stroke="#36fcff" stroke-width="20" opacity=".57"/>
+      <path d="M59 58V-57" stroke="#00bdff" stroke-width="14"/>
+      <path d="M59 58V-57" stroke="#ecffff" stroke-width="9.5"/>
+     </g>
+     <path d="M42 46 73 52 71 70 68 75 68 125 64 131H51L47 125 49 74 44 69Z" fill="url(#kit-metal)" stroke="#08172f" stroke-width="2.2"/>
+     <path d="M42 46 73 52 73 60 43 54Z" fill="url(#kit-chrome)" stroke="#123055" stroke-width="1.2"/>
+     <path d="M44 47 72 53M46 65 69 68" stroke="#70feff" stroke-width="2.6"/>
+     <path d="M48 74 68 76M49 81 67 83M49 88 67 90M49 118H67" stroke="url(#kit-chrome)" stroke-width="4"/>
+     <path d="M49 122H67V126H49Z" fill="url(#kit-gold)"/>
+     <path d="M52 69 61 70 60 79 52 78Z" stroke="#10182d" stroke-width="1.5" fill="#06e8f9"/>
+     <ellipse cx="57" cy="51" rx="26" ry="15" fill="url(#kit-halo)" opacity=".65"/>
+    </g>
+    <use href="#kit-grip"/>
+    <path d="M45 85Q44 79 53 80L63 83 76 86M42 96 48 94" fill="none" stroke="#83ffff" stroke-width="1.45" opacity=".78"/>
+   </g>
+   <g class="hand-hunter">
+    <!-- Deliberately fantastical heirloom: lacquered walnut, gilded enamel and a star sapphire. -->
+    <g transform="translate(61 103) rotate(-56)">
+     <g class="hunter-flash" transform="translate(0 -153)">
+      <ellipse cx="0" cy="-13" rx="34" ry="41" fill="url(#hunter-burst)"/>
+      <path d="m-4 4-9-13-15-9 22 1-6-23L0-28l11-15L7-17l22-3-17 12L5 4Z" fill="#ffcf79"/>
+      <path d="m-2 0-3-13 5-13 5 14 3 9-6 6Z" fill="#fffdea"/>
+     </g>
+     <g class="hunter-puff" fill="#e5ddd5">
+      <ellipse cx="1" cy="-167" rx="9" ry="13"/><ellipse cx="-6" cy="-180" rx="5.5" ry="9"/><ellipse cx="5" cy="-185" rx="3.2" ry="5.6"/>
+     </g>
+     <path d="M-8-153Q0-158 9-153L16-40 14-24-17-24-19-43Z" fill="url(#kit-metal)" stroke="#0b1724" stroke-width="2.5"/>
+     <path d="M-7-149-15-50-8-47-2-149Z" fill="url(#kit-chrome)" opacity=".7"/>
+     <path d="M-1-150-2-49M7-148 13-45" stroke="#09121f" stroke-width="1.8"/>
+     <path d="M2-149 4-42M-6-149-10-41" stroke="#b1e3f8" stroke-width="1.4"/>
+     <path d="M-9-146 9-146M-10-141 9-141M-11-96 12-96" stroke="url(#kit-gold)" stroke-width="3.5"/>
+     <path d="M-17-96Q-27-91-25-68L-25-45Q-18-34-9-34L-7-48-6-85Z" fill="url(#kit-oak)" stroke="#291c20" stroke-width="2"/>
+     <path d="M-16-91Q-23-71-19-54M-12-81-15-68-15-52M-23-72Q-21-53-24-51" stroke="#5e2919" stroke-width="1.4" fill="none"/>
+     <path d="M-21-90-9-88M-25-50-8-47" stroke="url(#kit-brass)" stroke-width="2"/>
+     <path d="M-20-40Q-26-23-20-10L-12-2Q-7 10-15 19L-36 51Q-39 63-39 79L20 84 20 47Q20 23 12 6L14-31Z" fill="url(#kit-oak)" stroke="#251b20" stroke-width="2.8"/>
+     <path d="M-11 10Q-7 19-20 38T-29 75M-2 5Q7 33-4 55T-18 73M6 5 10 24 8 50M12 22 14 43 12 68" fill="none" stroke="#572918" stroke-width="1.85"/>
+     <path d="M-10 23Q-8 35-20 50T-28 74M1 17Q2 34-5 45" fill="none" stroke="#f3a05b" stroke-width="1.4"/>
+     <path d="M-23-46-14-53 16-51 21-42 20-13 10-4-17-10-25-22Z" fill="url(#kit-metal)" stroke="#131827" stroke-width="2.4"/>
+     <path d="M-19-43-13-49 15-47 17-39 16-14 8-8-14-14-22-24Z" fill="#32475b" stroke="url(#kit-gold)" stroke-width="2.25"/>
+     <path d="M-15-42Q-4-46 13-43L15-33Q2-39-1-29-6-38-15-33ZM-18-25Q-10-28-8-32-6-20 5-20L13-23 10-13-12-17Z" fill="url(#kit-brass)"/>
+     <path d="M-3-39 6-29-3-19-12-29Z" fill="#053449" stroke="#faeca4" stroke-width="1.4"/>
+     <path d="M-3-37 4-29-4-27-10-29Z" fill="#62f6fe"/>
+     <path d="M-10-29-3-27-3-21Z" fill="#0faac5"/>
+     <path d="M-3-37 1-32-5-28Z" fill="#ecffff"/>
+     <path d="M-20-49 15-51M-19-8 13-3" stroke="url(#kit-gold)" stroke-width="3"/>
+     <path d="M19-42 19-15" stroke="#a3b9c9" stroke-width="1.15"/>
+     <path d="M-33 69Q-20 66 19 75L19 86-40 82-39 73Z" fill="url(#kit-metal)" stroke="#162437" stroke-width="2"/>
+     <path d="M-35 70Q-22 67 19 76" fill="none" stroke="url(#kit-gold)" stroke-width="3.5"/>
+    </g>
+    <use href="#kit-grip" transform="rotate(-13 63 104) translate(1 3)"/>
+   </g>
+   <g class="hand-rope">
+    <g transform="rotate(-19 44 57)" fill="none" stroke-linejoin="round">
+     <ellipse cx="43" cy="56" rx="37" ry="44" stroke="#54311c" stroke-width="11.8"/>
+     <ellipse cx="43" cy="56" rx="37" ry="44" stroke="url(#kit-fibre)" stroke-width="9.6"/>
+     <path id="kit-lay0" d="M76 56Q81.7 59 83.9 61.2M75.5 62.6Q80.8 66.5 82.6 69M74.2 69Q78.8 73.6 80.2 76.4M72 75Q75.9 80.4 76.8 83.3M69 80.6Q72 86.4 72.5 89.5M65.4 85.4Q67.4 91.6 67.4 94.7M61 89.5Q62.1 95.9 61.6 98.9M56.3 92.6Q56.2 99 55.4 101.9M51.1 94.8Q50.1 101 48.7 103.6M45.7 95.9Q43.7 101.8 42 104.1M40.3 95.9Q37.3 101.3 35.2 103.2M34.9 94.8Q31.1 99.6 28.7 101.1M29.7 92.6Q25.1 96.7 22.5 97.7M25 89.5Q19.7 92.6 16.9 93.2M20.6 85.4Q14.9 87.6 12.1 87.7M17 80.6Q10.9 81.7 8 81.3M14 75Q7.8 75.1 5 74.2M11.8 69Q5.6 68 2.9 66.6M10.5 62.6Q4.4 60.6 2 58.8M10 56Q4.3 53 2.1 50.8M10.5 49.4Q5.2 45.5 3.4 43M11.8 43Q7.2 38.4 5.8 35.6M14 37Q10.1 31.6 9.2 28.7M17 31.4Q14 25.6 13.5 22.5M20.6 26.6Q18.6 20.4 18.6 17.3M25 22.5Q23.9 16.1 24.4 13.1M29.7 19.4Q29.8 13 30.6 10.1M34.9 17.2Q35.9 11 37.3 8.4M40.3 16.1Q42.3 10.2 44 7.9M45.7 16.1Q48.7 10.7 50.8 8.8M51.1 17.2Q54.9 12.4 57.3 10.9M56.3 19.4Q60.9 15.3 63.5 14.3M61 22.5Q66.3 19.4 69.1 18.8M65.4 26.6Q71.1 24.4 73.9 24.3M69 31.4Q75.1 30.3 78 30.7M72 37Q78.2 36.9 81 37.8M74.2 43Q80.4 44 83.1 45.4M75.5 49.4Q81.6 51.4 84 53.2" stroke="#7f4a28" stroke-width="1.7"/>
+     <ellipse cx="43" cy="56" rx="36" ry="43" stroke="#ffefb7" stroke-width="3" stroke-dasharray="2.3 4.2" opacity=".65"/>
+     <ellipse cx="43" cy="56" rx="40.1" ry="47.1" stroke="#fff4c4" stroke-width="1.2" opacity=".50"/>
+     <ellipse cx="44" cy="56" rx="28" ry="35" stroke="#54311c" stroke-width="11.8"/>
+     <ellipse cx="44" cy="56" rx="28" ry="35" stroke="url(#kit-fibre)" stroke-width="9.6"/>
+     <path id="kit-lay1" d="M68 57.8Q73.5 61.2 75.5 63.7M67.2 64.1Q72 68.7 73.5 71.5M65.3 70.2Q69.2 75.6 70.2 78.7M62.6 75.6Q65.4 81.6 65.7 84.8M59 80.2Q60.6 86.6 60.3 89.7M54.8 83.7Q55.1 90.2 54.2 93.1M50.1 86Q49.1 92.3 47.7 94.8M45.2 87Q42.9 92.8 41 94.9M40.1 86.6Q36.7 91.7 34.4 93.3M35.3 84.9Q30.9 89 28.2 90.1M30.8 81.9Q25.6 84.9 22.8 85.3M27 77.8Q21.1 79.6 18.2 79.3M23.8 72.8Q17.7 73.2 14.8 72.3M21.6 67Q15.3 66.1 12.7 64.5M20.3 60.7Q14.3 58.5 11.9 56.4M20 54.2Q14.5 50.8 12.5 48.3M20.8 47.9Q16 43.3 14.5 40.5M22.7 41.8Q18.8 36.4 17.8 33.3M25.4 36.4Q22.6 30.4 22.3 27.2M29 31.8Q27.4 25.4 27.7 22.3M33.2 28.3Q32.9 21.8 33.8 18.9M37.9 26Q38.9 19.7 40.3 17.2M42.8 25Q45.1 19.2 47 17.1M47.9 25.4Q51.3 20.3 53.6 18.7M52.7 27.1Q57.1 23 59.8 21.9M57.2 30.1Q62.4 27.1 65.2 26.7M61 34.2Q66.9 32.4 69.8 32.7M64.2 39.2Q70.3 38.8 73.2 39.7M66.4 45Q72.7 45.9 75.3 47.5M67.7 51.3Q73.7 53.5 76.1 55.6" stroke="#7f4a28" stroke-width="1.7"/>
+     <ellipse cx="44" cy="56" rx="27" ry="34" stroke="#ffefb7" stroke-width="3" stroke-dasharray="2.3 4.2" opacity=".65"/>
+     <ellipse cx="44" cy="56" rx="31.1" ry="38.1" stroke="#fff4c4" stroke-width="1.2" opacity=".50"/>
+     <ellipse cx="45" cy="56" rx="19" ry="26" stroke="#54311c" stroke-width="11.8"/>
+     <ellipse cx="45" cy="56" rx="19" ry="26" stroke="url(#kit-fibre)" stroke-width="9.6"/>
+     <path id="kit-lay2" d="M59.8 59.4Q65 63.7 66.6 66.7M58.6 65.4Q62.6 70.9 63.4 74.2M56.2 70.6Q58.7 76.9 58.7 80.2M53 74.6Q53.7 81.2 52.9 84.3M49.1 77.2Q48.1 83.5 46.5 86M44.8 78Q42.1 83.5 39.9 85.4M40.6 77Q36.5 81.3 33.8 82.3M36.7 74.4Q31.5 77.1 28.5 77.1M33.6 70.2Q27.6 71.1 24.6 70.2M31.3 64.9Q25.1 64 22.4 62.2M30.1 58.9Q24.2 56.1 22 53.6M30.2 52.6Q25 48.3 23.4 45.3M31.4 46.6Q27.4 41.1 26.6 37.8M33.8 41.4Q31.3 35.1 31.3 31.8M37 37.4Q36.3 30.8 37.1 27.7M40.9 34.8Q41.9 28.5 43.5 26M45.2 34Q47.9 28.5 50.1 26.6M49.4 35Q53.5 30.7 56.2 29.7M53.3 37.6Q58.5 34.9 61.5 34.9M56.4 41.8Q62.4 40.9 65.4 41.8M58.7 47.1Q64.9 48 67.6 49.8M59.9 53.1Q65.8 55.9 68 58.4" stroke="#7f4a28" stroke-width="1.7"/>
+     <ellipse cx="45" cy="56" rx="18" ry="25" stroke="#ffefb7" stroke-width="3" stroke-dasharray="2.3 4.2" opacity=".65"/>
+     <ellipse cx="45" cy="56" rx="22.1" ry="29.1" stroke="#fff4c4" stroke-width="1.2" opacity=".50"/>
+     <path d="M8 71Q-1 81 10 98T22 132" stroke="#42261d" stroke-width="12.3"/>
+     <path d="M8 71Q-1 81 10 98T22 132" stroke="url(#kit-fibre)" stroke-width="9"/>
+     <path d="m2 79 9 2m-9 6 9-2m-8 9 10-3m-7 9 10-3m-6 9 11-3m-6 9 10-4m-6 10 9-4" stroke="#966332" stroke-width="2"/>
+     <path d="M16 119 27 115 31 125 19 129Z" fill="url(#kit-strap)" stroke="#59301e" stroke-width="1.6"/>
+     <path d="M19 128 31 124" stroke="url(#kit-gold)" stroke-width="3"/>
+     <path d="M30 10Q35 6 48 7L50 37Q42 40 33 37Z" stroke="#482312" stroke-width="2.15" fill="url(#kit-strap)"/>
+     <path d="M31 14 48 12M33 32 49 31" stroke="#ffd097" stroke-width="1.4" stroke-dasharray="1.3 2.1"/>
+     <path d="M29 22 49 20" stroke="url(#kit-gold)" stroke-width="6"/>
+     <circle cx="39" cy="21" r="2.4" fill="#733f26" stroke="#ffedb5"/>
+    </g>
+    <use href="#kit-grip"/>
+   </g>
+   <g class="hand-stun">
+    <g transform="rotate(-15 59 103)">
+     <ellipse cx="58" cy="19" rx="38" ry="28" fill="url(#kit-halo)"/>
+     <g fill="url(#kit-metal)" stroke="#0c1f34" stroke-width="2">
+      <path d="M36 31 37 12 42 7 49 10 50 30Z"/>
+      <path d="M67 30 67 11 75 6 80 11 81 30Z"/>
+      <path d="M32 29 40 21 77 21 87 28 85 45 79 52 77 93 71 113 43 113 37 75 39 49 32 43Z"/>
+     </g>
+     <path d="M32 28 39 24 73 23 79 29 77 44 72 52 71 85 44 88 39 79 39 49 32 43Z" fill="url(#kit-volt)" stroke="#552c1a" stroke-width="1.4"/>
+     <path d="m34 30 6-4 30-1 6 4-35 1-6 4Z" fill="#fff4ae"/>
+     <path d="M79 29 85 30 84 43 77 51 76 79 72 83 73 52 78 44Z" fill="#a45728"/>
+     <path d="M40 34 69 32 74 36 72 46 69 49 67 80 46 82 43 50 38 44Z" fill="url(#kit-metal)" stroke="#232c3a" stroke-width="1.6"/>
+     <path d="m42 37 27-1-1 8-25 1Z" fill="#141b31" stroke="#788e9f" stroke-width="1.2"/>
+     <path d="m46 40 4 0m4 0 4 0m4-1 3 0" stroke="#6dffff" stroke-width="3"/>
+     <path d="M47 51 65 50 65 72 49 74Z" fill="#10283e" stroke="#899aa6" stroke-width="1.2"/>
+     <path d="M59 52 50 64 55 64 52 72 64 59 58 60Z" fill="#95ffff" stroke="#4ac7fa" stroke-width=".9"/>
+     <path d="M36 32 37 42 41 47M78 57 78 65" stroke="#ffe383" stroke-width="1.4" fill="none"/>
+     <path d="M40 11 46 13M70 12 76 10" stroke="#8dfeff" stroke-width="4"/>
+     <path id="kit-zap" d="M43 11 47 7 52 12 57 4 58 15 66 8 72 11" stroke="#308eea" stroke-width="9" opacity=".50" fill="none"/>
+     <path d="M43 11 47 7 52 12 57 4 58 15 66 8 72 11" stroke="#35f4ff" stroke-width="5.6" fill="none"/>
+     <path d="M43 11 47 7 52 12 57 4 58 15 66 8 72 11" stroke="#f3ffff" stroke-width="2.1" fill="none"/>
+    </g>
+    <use href="#kit-grip"/>
+   </g>
+   <g class="hand-fist">
+    <g stroke="#0d1729" stroke-width="2.4">
+     <path d="M43 119 27 93 27 71Q26 59 40 56L76 57Q91 59 91 75L86 101 77 116 64 124Z" fill="url(#kit-jacket)"/>
+     <path d="M30 83Q22 77 26 61L32 53Q42 48 48 54L53 77 42 89Z" fill="url(#kit-glove)"/>
+     <path d="M47 78 43 59Q42 47 55 48L63 52 67 75 58 84Z" fill="url(#kit-glove)"/>
+     <path d="M63 74 60 56Q59 46 73 51L79 60 78 79 70 82Z" fill="url(#kit-glove)"/>
+     <path d="M76 79 77 64Q79 55 88 63L93 74 87 91Z" fill="url(#kit-glove)"/>
+     <path d="M28 86Q29 72 45 70L70 74Q85 82 76 91L69 95 48 90 51 104 39 107Z" fill="url(#kit-glove)"/>
+    </g>
+    <path d="M33 61 37 57 42 58M48 55 54 52 59 54M66 55 71 56 74 59M81 65 85 66 88 71M36 80 44 75 60 78" stroke="#a9bac9" stroke-width="2.6" fill="none"/>
+    <path d="m58 75 1 13m7-11-1 13M47 92 58 94M67 96 82 92M54 101 75 105" stroke="#101b29" stroke-width="1.6" fill="none"/>
+    <path d="m42 112 11-8 24 5-1 10-14 6Z" fill="url(#kit-leather)" stroke="#111a29" stroke-width="2"/>
+    <path d="m48 112 7-4 18 4" stroke="#dda670" stroke-width="1.1" fill="none" stroke-dasharray="2 2"/>
+   </g>
+   <path class="club-trail" d="M9-7Q100-43 173 12L151 6Q179 20 184 40 103-6 9 25L52 5Q22 6 9 9Z" fill="url(#kit-trail)"/>
+  </svg></div><div class="reticle"></div><div class="awareness"><i id="notice"></i></div>
+  <div class="floating" id="floating" hidden></div>
+  <div id="speech" class="speech" hidden><img src="garu.png" alt=""><div><b>ガルおじ</b><span id="speechText"></span></div></div>
+  <div class="toast" id="toast" hidden aria-live="polite"></div>
+ </section>
+ <div id="pad" class="touch" hidden>
+  <div id="joyZone" class="joy-zone"><div class="joystick"><i id="nub"></i></div></div>
+  <div id="lookZone" class="look-zone"></div>
+  <button id="leaveHide" class="leave-hide" type="button" hidden>収納から出る</button>
+  <div class="game-buttons" role="group" aria-label="攻撃と防御">
+   <button id="slotNear" class="hit near" type="button" aria-labelledby="slotNearName slotNearAction" aria-keyshortcuts="1 F">
+    <strong id="slotNearName">素手</strong>
+    <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M2 18C10 12 16 6 19 1 18 9 12 15 2 18ZM7 22C16 15 20 10 23 4 22 12 17 19 7 22Z"/></svg><b id="slotNearAction">攻撃</b><kbd>1</kbd></span>
+   </button>
+   <button id="slotFar" class="hit far" type="button" aria-labelledby="slotFarName slotFarAction" aria-keyshortcuts="2" disabled>
+    <strong id="slotFarName">未装備</strong>
+    <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 0v7m0 10v7M0 12h7m10 0h7"/></svg><b id="slotFarAction">遠距離</b><kbd>2</kbd></span>
+   </button>
+   <button id="parry" type="button" class="parry" aria-label="弾く" aria-keyshortcuts="G" hidden>弾く</button>
+  </div>
+ </div>
+ <section class="cover" id="cover">
+  <div class="backfade"></div>
+  <div class="start-card" id="startCard">
+   <div class="kicker"><i></i> 一人称 3D ステルス</div>
+   <h1>ガルおじ邸<span>探索</span></h1>
+   <p class="tagline">ガルおじは在宅中。倒すんじゃない、逃げ切れ。</p>
+   <p class="premise">気絶中に鍵を奪い、北の私室でロック解除。450万円以上持って脱出せよ。怒りモードでは走る足音が遠くまで届く。</p>
+   <div class="commission">
+    <div class="brief-top"><strong>★ 今夜の目玉はどちらか1点</strong><span id="album"></span></div>
+    <div id="choice"></div><small id="lead"></small>
+   </div>
+   <button id="start" class="primary">庭へ向かう</button>
+   <p id="controlsTip" class="controls-tip"></p>
+  </div>
+  <div class="poster"><div class="poster-mark">G.</div><img src="garu.png" alt="赤いグローブと長い耳のガルおじ"><small>3Dモデル・屋敷のあるじ<br><b>ガルおじ</b></small></div>
+  <div id="endCard" class="end-card" hidden>
+   <span class="kicker" id="endKicker">MISSION</span><div class="result"><div id="endRank" class="end-rank" aria-label="ランク">—</div><div><h2 id="endTitle"></h2><small id="endRankLabel"></small></div></div><p id="endText"></p>
+   <div class="result-loot" id="resultLoot"></div>
+   <button id="again" class="primary">もう一度</button>
+  </div>
+  <div id="pauseCard" class="end-card" hidden><span class="kicker" id="pauseKicker">一時停止</span><h2 id="pauseTitle">息を整えよう。</h2><p id="pauseText">ゲーム内の時間は止まっています。</p><button id="resume" class="primary">再開する</button><button id="reset" class="secondary">最初から</button></div>
+ </section>
+ <div id="fatal" class="fatal" hidden></div>
+</main>
+<script type="module" src="game.mjs"></script>
+</body>
+</html>
