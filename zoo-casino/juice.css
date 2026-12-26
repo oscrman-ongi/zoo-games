@@ -1,0 +1,63 @@
+/* In-play feedback for the three tables (see juice.mjs). */
+#sparks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:24}
+.tossed{position:absolute;left:0;top:0;width:52px;height:52px;z-index:25;pointer-events:none;filter:drop-shadow(0 9px 6px #0008)}
+.tossed img{width:100%}
+.callout{position:absolute;z-index:25;left:0;right:0;text-align:center;pointer-events:none;animation:callBar 1.3s both}
+.callout:before{content:"";position:absolute;inset:-5px 0;background:linear-gradient(90deg,#b3051f00,#c70a2aec 24%,#7a0420f2 76%,#7a042000);border:solid #ffd878;border-width:1px 0;transform:skewX(-14deg)}
+.callout b{position:relative;display:inline-block;font:900 clamp(27px,8.6vw,46px)/1.25 var(--serif);letter-spacing:.09em;color:#fff3b8;text-shadow:0 2px 0 #7a1e06,0 0 16px #ff9f2c;animation:callText 1.3s cubic-bezier(.2,1.3,.4,1) both}
+.callout.hot:before{background:linear-gradient(90deg,#ff7a0000,#ff5a00f0 22%,#d40018f5 60%,#7a042000)}
+.callout.hot b{color:#fff;font-size:clamp(31px,10vw,54px);text-shadow:0 0 5px #ffdf4d,0 0 22px #ff3b00,0 3px 0 #7a0a00}
+.callout.cool:before{background:linear-gradient(90deg,#17305c00,#1c3a72e8 30%,#101f45e8 70%,#17305c00);border-color:#a8cdf2}
+.callout.cool b{color:#dcefff;text-shadow:0 2px 0 #0b1a3c;font-size:clamp(22px,7vw,36px)}
+@keyframes callBar{0%{opacity:0;transform:scaleY(.1)}12%,80%{opacity:1;transform:none}100%{opacity:0;transform:scaleY(.2)}}
+@keyframes callText{0%{transform:translateX(60vw)}22%{transform:none}78%{transform:none}100%{transform:translateX(-60vw)}}
+/* slots */
+.slotBody .strip{background-image:url(art/band.png)}
+.reel.moving .strip{background-image:url(art/band-blur.png)}
+.running .jackTitle i{animation:chase .5s steps(3) infinite}
+.running .jackTitle{animation:signGlow .5s infinite alternate}
+@keyframes chase{to{background-position:calc(50% + 11px) center}}
+@keyframes signGlow{to{text-shadow:0 2px 0 #741508,0 0 24px #ffb14e,0 0 5px #fff1b0}}
+.reel.struck:after,.reel u{content:"";position:absolute;pointer-events:none;text-decoration:none}
+.reel.struck:after{inset:0;background:linear-gradient(#fff,#ffe9a0);animation:strike .3s ease-out both}
+@keyframes strike{from{opacity:.85}to{opacity:0}}
+.reel u{left:2px;right:2px;height:33.333%;border-radius:9px}
+.pairMark{box-shadow:inset 0 0 0 3px #ffb81f,inset 0 0 16px #ff9d00;animation:pulse .45s infinite alternate}
+.reel.reach{border-color:#ffd24a;z-index:2;animation:reach .42s infinite alternate}
+.reel.reach.tier0{animation-duration:.7s}
+.reel.reach.tier2{border-color:#fff;animation:reachHot .24s infinite alternate}
+@keyframes reach{from{box-shadow:0 0 6px 1px #ffab24}to{box-shadow:0 0 24px 6px #ffb92e}}
+@keyframes reachHot{from{box-shadow:0 0 12px 3px #ff2410}to{box-shadow:0 0 34px 11px #ff5a16}}
+@keyframes pulse{from{opacity:.35}to{opacity:1}}
+.hitCell{box-shadow:inset 0 0 0 4px #ffc92e,inset 0 0 24px #ffb000,0 0 18px #ffbe32;background:radial-gradient(#fff6,transparent 70%);animation:hit .5s infinite alternate}
+.hitCell.small{box-shadow:inset 0 0 0 2px #ffbf27,inset 0 0 10px #ffcb36;animation-duration:.8s}
+@keyframes hit{from{opacity:.4}to{opacity:1}}
+.sym{display:inline-block;width:1.75em;height:1.75em;border-radius:5px;background:url(art/band.png) 0 0/100% 1200%;vertical-align:middle;box-shadow:0 0 0 1px #d9a04e;flex:none}
+#table .pays{display:flex;justify-content:space-between;gap:2px;font-size:clamp(10px,2.95cqh,14px);padding:0 1%}
+#table .pays span{display:flex;align-items:center;gap:3px;margin:0;color:#ffe9b4}
+.sl .prompt .sym{margin:0 2px;width:1.7em;height:1.7em}
+/* blackjack */
+#table .poker{animation:none;position:relative}
+.cardBack{position:absolute;inset:0;border-radius:inherit;background:url(art/pack.png) 100% 0/1400% 400%}
+#table .handScore b{transition:background .2s}
+.sweep .handScore b.risky{background:#ffb84d;color:#3a1503}.sweep .handScore b.good{background:#ffe27a;color:#2b1a02}
+.sweep .handScore b.best{background:linear-gradient(#fff7c4,#ffb728);color:#5b1200;box-shadow:0 0 14px #ffcb4a}
+.hand.won .poker{box-shadow:0 0 0 2px #ffd353,0 0 20px #ffb92f}
+.hand.won .handScore b{background:linear-gradient(#fff3b0,#ffb62a);color:#531400}
+.hand.lost .poker{filter:brightness(.55) saturate(.6)}
+.betRing.bold{border-color:#ff9f3c;box-shadow:0 0 0 4px #ff8a2b55,0 0 22px #ff7a1a,inset 0 0 0 3px #4a1a10}
+.betRing.allin{background:radial-gradient(#b3122b,#4f0313);animation:allin .55s infinite alternate}
+@keyframes allin{to{box-shadow:0 0 0 7px #ff5a2b66,0 0 40px #ff3a12,inset 0 0 0 3px #4a1a10}}
+/* roulette */
+.primary.armed{animation:armed .8s infinite alternate}
+@keyframes armed{to{box-shadow:0 2px 0 #65330f,0 0 17px #ffc94e,inset 0 0 0 2px #ffe3a1!important;filter:brightness(1.12)}}
+.plaque{position:absolute;left:2%;top:5%;width:clamp(48px,17cqh,74px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:2px solid #ffe6a0;box-shadow:0 0 0 3px #5b2a10,0 0 20px #ffbe4a99,0 6px 10px #0008}
+.plaque b{font:900 clamp(22px,8cqh,34px)/1 var(--serifEn);color:#fff}
+.plaque.red,.recent .red{background:radial-gradient(circle at 35% 25%,#f0415a,#970920)}
+.plaque.black,.recent .black{background:radial-gradient(circle at 35% 25%,#54485f,#100b16)}
+.plaque.green,.recent .green{background:radial-gradient(circle at 35% 25%,#1fbf85,#04553d)}
+.recent{position:absolute;left:0;right:0;bottom:calc(2.3dvh + 7px);display:flex;justify-content:center;align-items:center;gap:4px}
+.recent small{font-size:11px;color:#ffe9b8;text-shadow:0 1px 3px #000;margin-right:2px}
+.recent i{width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 var(--serifEn);color:#fff;border:1px solid #f3cf87;box-shadow:0 1px 4px #000a}
+.recent i:nth-of-type(1){width:29px;height:29px;font-size:15px;box-shadow:0 0 10px #ffc552}
+@media(prefers-reduced-motion:reduce){.callout,.callout b{animation:none}.reel.struck:after{display:none}}
