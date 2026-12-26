@@ -1,5 +1,7 @@
-// Five-card draw for four: bet, change cards once, bet again. Nothing here
-// waits: a hand moves only when act() or trade() is called, so the table film and the tests share one game.
+// Two games for four at one table. Five-card draw: bet, change cards once, bet
+// again; h.board is null. Texas hold'em: two cards each, five in the middle, four
+// rounds of betting. Nothing here waits: a hand moves only when act(), trade() or
+// deal() is called, so the table film and the tests share one game.
 const {floor,min,max,abs}=Math;
 export const POKER={floor:{sb:10,bb:20,cap:1000,purse:1500,least:100},vip:{sb:50,bb:100,cap:5000,purse:7500,least:500},raises:3,rake:.05};
 export const handNames=['ハイカード','ワンペア','ツーペア','スリーカード','ストレート','フラッシュ','フルハウス','フォーカード','ストレートフラッシュ','ロイヤルフラッシュ'];
@@ -42,9 +44,10 @@ export function best(cards){
  five.sort((a,b)=>cat===4||cat>7?(low&&high(a)===14?1:high(a))-(low&&high(b)===14?1:high(b)):n(high(b))-n(high(a))||high(b)-high(a));
  const core=[0,2,4,3,5,5,5,4,5,5][cat];return {cards:five,cat,name:handNames[cat],core:core||1,score:v}
 }
-// What is still one card away, before the draw.
-export function hopes(cards){
- if(category(score(cards))>3)return '';if([0,1,2,3].some(s=>cards.filter(c=>suit(c)===s).length===4))return 'あと1枚でフラッシュ';
+// What is still one card away, before the draw or with cards to come.
+export function hopes(hole,board=null){
+ if(board&&(board.length<3||board.length>4))return '';const cards=[...hole,...(board??[])];
+ if(category(score(cards))>3)return '';if([0,1,2,3].some(s=>cards.filter(c=>suit(c)===s).length===4&&hole.some(c=>suit(c)===s)))return 'あと1枚でフラッシュ';
  let m=0;for(const c of cards)m|=1<<high(c);let outs=0;for(let h=2;h<15;h++)if(!(m>>h&1)&&run(m|1<<h))outs++;return outs?'あと1枚でストレート':''
 }
 // Which cards a sensible player throws away: places in the hand, none to all but one.
@@ -79,14 +82,30 @@ export function chance(cards,rivals,drawn,rand=Math.random,runs=140){
  }
  return won/runs
 }
+// The same question in hold'em: these two and the board against n unknown hands.
+export function chanceOn(hole,board,n,rand=Math.random,runs=140){
+ const deck=[];for(let i=0;i<52;i++)if(!hole.includes(i)&&!board.includes(i))deck.push(i);
+ const need=5-board.length,take=need+n*2,b=2+board.length,mine=[...hole,...board,0,0,0,0,0].slice(0,7),his=[...mine];let won=0;
+ for(let r=0;r<runs;r++){
+  for(let i=0;i<take;i++){const j=i+floor(rand()*(deck.length-i)),x=deck[i];deck[i]=deck[j];deck[j]=x}
+  for(let i=0;i<need;i++)mine[b+i]=his[b+i]=deck[i];
+  const v=score(mine);let share=1;for(let k=0;k<n&&share;k++){his[0]=deck[need+k*2];his[1]=deck[need+k*2+1];const w=score(his);if(w>v)share=0;else if(w===v)share/=2}
+  won+=share
+ }
+ return won/runs
+}
+// Everything a seat may count towards its hand.
+export const cardsOf=(h,s)=>h.board?[...s.cards,...h.board]:s.cards;
 export const rivalsOf=(h,s)=>live(h).filter(o=>o!==s).map(o=>o.took);
-export const oddsOf=(h,s,runs=140,rand=h.rand)=>chance(s.cards,rivalsOf(h,s),s.took!==null,rand,runs);
-export function openHand(seats,{sb,bb,cap,rake=POKER.rake},button=0,rand=Math.random){
+export const oddsOf=(h,s,runs=140,rand=h.rand)=>h.board?chanceOn(s.cards,h.board,live(h).length-1,rand,runs):chance(s.cards,rivalsOf(h,s),s.took!==null,rand,runs);
+export function openHand(seats,{sb,bb,cap,rake=POKER.rake},button=0,rand=Math.random,holdem=false){
  const deck=Array.from({length:52},(_,i)=>i);for(let i=51;i>0;i--){const j=floor(rand()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
- const n=seats.length,h={sb,bb,rake,deck,street:0,raises:0,button,events:[],rand,phase:'bet',cur:0,step:bb,turn:button,
+ const n=seats.length,h={sb,bb,rake,deck,board:holdem?[]:null,street:0,raises:0,button,events:[],rand,phase:'bet',cur:0,step:bb,turn:button,
   seats:seats.map(s=>({id:s.id,stack:min(s.stack,cap),paid:0,bet:0,cards:[],took:null,out:false,acted:false,plan:'',last:''}))};
- for(let r=0;r<5;r++)for(let i=1;i<=n;i++)h.seats[(button+i)%n].cards.push(deck.pop());
- // Everyone pays the same to be dealt in.
+ for(let r=0;r<(holdem?2:5);r++)for(let i=1;i<=n;i++)h.seats[(button+i)%n].cards.push(deck.pop());
+ // Hold'em: the two on the dealer's left pay blind; between two, the dealer pays the small one.
+ if(holdem){const a=n===2?button:(button+1)%n,b=(a+1)%n;put(h,h.seats[a],sb);put(h,h.seats[b],bb);h.cur=bb;h.turn=b;pass(h);return h}
+ // Draw: everyone pays the same to be dealt in.
  for(const s of h.seats){put(h,s,bb);s.bet=0}pass(h);return h
 }
 const put=(h,s,n)=>{n=min(n,s.stack);s.stack-=n;s.bet+=n;s.paid+=n;return n};
@@ -100,7 +119,7 @@ export function raiseTo(h,s,part){
 }
 function pass(h){
  const on=live(h);if(on.length===1){h.phase='won';return}
- if(on.every(s=>!s.stack||s.acted&&s.bet===h.cur)||on.filter(s=>s.stack).length===1&&on.every(s=>!s.stack||s.bet>=h.cur)){h.phase=h.street?'show':'draw';if(!h.street){h.turn=h.button;nextDraw(h)}return}
+ if(on.every(s=>!s.stack||s.acted&&s.bet===h.cur)||on.filter(s=>s.stack).length===1&&on.every(s=>!s.stack||s.bet>=h.cur)){if(h.board){h.phase=h.board.length===5?'show':'deal';return}h.phase=h.street?'show':'draw';if(!h.street){h.turn=h.button;nextDraw(h)}return}
  do h.turn=(h.turn+1)%h.seats.length;while(h.seats[h.turn].out||!h.seats[h.turn].stack)
 }
 export function act(h,type,to=0){
@@ -111,6 +130,12 @@ export function act(h,type,to=0){
   if(!canRaise(h,s)||to<=h.cur||to>s.bet+s.stack)return false;const was=h.cur;paid=put(h,s,to-s.bet);h.step=max(h.step,h.cur=s.bet);h.step=max(h.bb,h.cur-was);h.raises++;for(const o of h.seats)o.acted=false;kind=s.stack?was?'raise':'bet':'allin'
  }else return false;
  s.acted=true;s.last=kind;h.events.push({i,id:s.id,kind,paid,to:s.bet,due});pass(h);return kind
+}
+// Turn over the next cards in the middle. When nobody can bet any more it stays on 'deal'.
+export function deal(h){
+ if(h.phase!=='deal')return null;const fresh=[];for(let i=h.board.length?1:3;i;i--)fresh.push(h.deck.pop());h.board.push(...fresh);
+ h.street++;h.raises=0;h.cur=0;h.step=h.bb;for(const s of h.seats){s.bet=0;s.acted=false;s.plan=''}
+ if(live(h).filter(s=>s.stack).length<2)h.phase=h.board.length===5?'show':'deal';else{h.phase='bet';h.turn=h.button;pass(h)}return fresh
 }
 // The draw goes round once, from the dealer's left. idx: places to change.
 function nextDraw(h){
@@ -127,7 +152,7 @@ export function choose(h,i=h.turn){
 }
 // Who gets what: unanswered chips go home, side pots go to those who paid in.
 export function finish(h){
- if(h.phase!=='won'&&h.phase!=='show')return null;const seats=h.seats,back=seats.map(()=>0),pays=seats.map(()=>0),left=seats.map(s=>s.paid),on=live(h),values=seats.map(s=>s.out||h.phase==='won'?-1:score(s.cards));
+ if(h.phase!=='won'&&h.phase!=='show')return null;const seats=h.seats,back=seats.map(()=>0),pays=seats.map(()=>0),left=seats.map(s=>s.paid),on=live(h),values=seats.map(s=>s.out||h.phase==='won'?-1:score(cardsOf(h,s)));
  const sort=[...left].sort((a,b)=>b-a),lead=left.indexOf(sort[0]);if(sort[0]>sort[1]){back[lead]=sort[0]-sort[1];left[lead]=sort[1]}
  let rake=0,main=null;const total=left.reduce((a,b)=>a+b,0);
  while(left.some(n=>n)){
@@ -139,19 +164,22 @@ export function finish(h){
  h.phase='end';return {pays:pays.map((n,i)=>n+back[i]),back,rake,total,winners:main??[lead],shown:on.length>1,values}
 }
 // ---- How the others play ---------------------------------------------------
+// How each game leans: doubt before anything is known, how rare an early bluff
+// is, from which street all the chips may go in, and what a call must promise.
+const temper={draw:{doubt:.7,early:.15,shove:1,last:1,first:.8,mid:.86,cheap:2,floor:.8},holdem:{doubt:.55,early:.12,shove:2,last:3,first:.72,mid:.72,cheap:1,floor:.6}};
 // mood: strong | even | bluff | weak, the truth a tell may or may not betray.
 export function think(h,i=h.turn){
- const s=h.seats[i],st=h.styles?.[s.id]??styles[s.id],n=live(h).length-1,due=owed(h,s),p=pot(h),e=oddsOf(h,s,120),fair=1/(n+1),push=due?min(1.4,due/max(1,p-due)):0;
+ const G=temper[h.board?'holdem':'draw'],s=h.seats[i],st=h.styles?.[s.id]??styles[s.id],n=live(h).length-1,due=owed(h,s),p=pot(h),e=oddsOf(h,s,120),fair=1/(n+1),push=due?min(1.4,due/max(1,p-due)):0;
  // A raise says something about the other hand; big ones say more.
- const doubt=(h.street?1:.7)*st.scare*(.045*min(3,h.raises)+.15*push),eff=e-doubt-st.tight*.5,odds=due/(p+due),edge=(eff-fair)/(1-fair);
+ const doubt=(h.street?1:G.doubt)*st.scare*(.045*min(3,h.raises)+.15*push),eff=e-doubt-st.tight*.5,odds=due/(p+due),edge=(eff-fair)/(1-fair);
  const mood=e>fair+(1-fair)*.42?'strong':e<fair*.86?'weak':'even',r=h.rand();
- if(!s.plan)s.plan=e<.5&&h.rand()<st.bluff*(n===1?2.1:n===2?1.5:1)*(h.street?1:.15)?'bluff':'play';
+ if(!s.plan)s.plan=e<.5&&h.rand()<st.bluff*(n===1?2.1:n===2?1.5:1)*(h.street?1:G.early)?'bluff':'play';
  if(canRaise(h,s)){
-  if(edge>(h.street?.4:.24)&&r<st.fire*(edge>.62?1.25:.9)*(h.street?1:.38)){const all=edge>.6&&h.rand()<(h.street?.1+.2*st.fire:.02);return {type:'raise',to:raiseTo(h,s,all?Infinity:edge>.6?.75:.4),mood}}
-  if(s.plan==='bluff'&&h.raises<2&&push<.9&&due<s.stack*.35){const all=h.street===1&&h.rand()<.22*st.fire;s.bluffed=true;return {type:'raise',to:raiseTo(h,s,all?Infinity:h.rand()<.4?.75:.4),mood:'bluff'}}
+  if(edge>(h.street?.4:.24)&&r<st.fire*(edge>.62?1.25:.9)*(h.street?1:.38)){const all=edge>.6&&h.rand()<(h.street>=G.shove?.1+.2*st.fire:.02);return {type:'raise',to:raiseTo(h,s,all?Infinity:h.board&&!h.street?.4:edge>.6?.75:.4),mood}}
+  if(s.plan==='bluff'&&h.raises<2&&push<.9&&due<s.stack*.35){const all=h.street===G.last&&h.rand()<.22*st.fire;s.bluffed=true;return {type:'raise',to:raiseTo(h,s,all?Infinity:h.rand()<.4?.75:.4),mood:'bluff'}}
  }
  if(!due)return {type:'call',mood:s.bluffed&&mood==='weak'?'bluff':mood};
- if(eff>odds*(h.street?.86:.8)||due<=h.bb*2&&!h.street&&e>fair*.8)return {type:'call',mood};
+ if(eff>odds*(h.street===G.last?.86:h.street?G.mid:G.first)||due<=h.bb*G.cheap&&!h.street&&e>fair*G.floor)return {type:'call',mood};
  return {type:'fold',mood}
 }
 // What the table sees. Mostly honest, now and then nothing, rarely a feint.

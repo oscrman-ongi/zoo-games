@@ -190,7 +190,7 @@ export function liveSlots(getWorld,perform){
   for(let i=0;i<3;i++){
    let pos;
    if(stops[i]===null){pos=g.reel(i);if(spin&&clock-pulled<.42)pos=(shown[i]-dt*(clock-pulled<.14?-3:9)+12)%12}
-   else{const e=clock-lockAt[i],d=((stops[i]-from[i])%12+18)%12-6;pos=e>.42?stops[i]:from[i]+d*min(1,e/.06)+(e>.06?.2*exp(-(e-.06)*15)*cos((e-.06)*46):0)}
+   else{const e=clock-lockAt[i],d=((stops[i]-from[i])%12+18)%12-6;pos=e>.42?stops[i]:from[i]+d*min(1,e/.06)+(e>.06?-.2*exp(-(e-.06)*15)*cos((e-.06)*46):0)}
    shown[i]=(pos%12+12)%12;
    const {uv,offs}=set.strips[i];for(let j=0;j<uv.count;j++)uv.setY(j,1-(pos+.5-offs[j])/12);uv.needsUpdate=true;
    const lit=max(0,1-(clock-lockAt[i])/.3);set.flashes[i].material.opacity=lit*lit*.3+(reach?.reel===i?.09+.08*sin(clock*14):0);
@@ -201,7 +201,7 @@ export function liveSlots(getWorld,perform){
    }
   }
   set.beams.forEach((b,r)=>{const live=!(win?.jack&&clock-wonAt>.7)&&win?.rows.includes(r)&&win.grid[r].every(x=>x===win.grid[r][0]),k=ease((clock-wonAt)/.22);b.material.opacity=live?.75*(.7+.3*sin(clock*16)):reach?.rows.some(o=>o.row===r)?.32+.2*sin(clock*12):0;b.scale.x=live?k:1});
-  const n=(a?.rival?.length&&!spin)?a.rival:null;set.rivals.forEach(({uv,offs},i)=>{const p=n?n[i]:(clock*5.16+i*3.75)%12;for(let j=0;j<uv.count;j++)uv.setY(j,1-(p+.5-offs[j])/12);uv.needsUpdate=true});
+  const n=(a?.rival?.length&&!spin)?a.rival:null;set.rivals.forEach(({uv,offs},i)=>{const p=n?n[i]:12-(clock*5.16+i*3.75)%12;for(let j=0;j<uv.count;j++)uv.setY(j,1-(p+.5-offs[j])/12);uv.needsUpdate=true});
   const e=clock-pulled,down=e<.16?ease(e/.16):e<.26?1:exp(-(e-.26)*7)*cos((e-.26)*13);set.arm.rotation.x=1.25*(e<3?down:0)
  }
  const hue=new T.Color();

@@ -537,14 +537,15 @@ export class Game {
   s.sl={start:s.age,phase:[0,1,2].map(()=>this.rand()*12),stops:[null,null,null],hot:s.hot>0,prism:!!s.buff.prism,slipped:[],seq:[],rival:[]};
   if(s.hot>0)s.hot--;s.phase='spin';this.sound('pull');this.line(this.pick([19,103,46,192]));return true
  }
- reel(i){const s=this.s,a=s.sl;return a?(a.stops[i]??((a.phase[i]+(s.age-a.start)*1000/R.step[i])%12)):[5,0,4][i]}
+ // The symbols run from top to bottom, so the place on the strip counts down.
+ reel(i){const s=this.s,a=s.sl;return a?(a.stops[i]??((a.phase[i]-(s.age-a.start)*1000/R.step[i])%12+12)%12):[5,0,4][i]}
  stop(i){
   const s=this.s,a=s.sl;
   if(!a||!s.round||s.phase!=='spin'||a.stops[i]!==null)return false;
   let idx=Math.round(this.reel(i))%12;
   if(a.prism&&this.rand()<.88)idx=0;
   else if(a.hot&&a.seq.length&&this.rand()<.48)idx=a.stops[a.seq[0]];
-  else if(!a.prism&&!a.hot&&this.rand()<R.slip){idx=(idx+1)%12;a.slipped.push(i)}
+  else if(!a.prism&&!a.hot&&this.rand()<R.slip){idx=(idx+11)%12;a.slipped.push(i)}
   a.stops[i]=idx;a.seq.push(i);this.sound('stop'+i);
   if(a.seq.length<3)return true;
   const {grid,wins,gross}=slotLines(a.stops,s.round.stake),row=grid[1],triples=grid.filter(r=>r.every(x=>x===r[0]));

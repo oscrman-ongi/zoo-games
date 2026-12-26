@@ -1,0 +1,23 @@
+/* Non-interactive: the gaze rail, chips, table actions and cut button stay live. */
+#trickStrip,.caseArt{display:block;width:min(100%,544px);height:min(29vw,157px);pointer-events:none;touch-action:none}
+#trickStrip{position:absolute;top:calc(var(--head) + 6px);left:50%;transform:translateX(-50%);z-index:9;box-shadow:0 3px 12px #13041377;max-height:18dvh}
+#trickStrip.atTable{max-height:calc(100dvh - var(--head) - var(--navH) - var(--desk) - 10px)}
+#trickStrip.inFilm{z-index:205;top:auto;bottom:calc(var(--bottom) + 2.4dvh);height:min(27vw,142px);max-height:calc(19dvh - var(--bottom)*.65)}
+#play.withTrick :is(#words,.directHint){visibility:hidden}
+#overlay.caseNotice{top:var(--head);padding-top:6px}
+.caseArt{width:100%;height:min(28vw,141px,21dvh)}
+.caught:has(.caseArt) .body{padding-top:10px}
+#overlay button.withProp{justify-content:flex-start;gap:10px}
+.withProp>span{flex:1}
+.gearBadge{width:43px;height:43px;flex-shrink:0;pointer-events:none;filter:drop-shadow(0 2px 3px #0f010cb3)}
+#filmWatch{position:absolute;z-index:3;top:calc(var(--top) + 14px);left:14px;display:flex;align-items:center;max-width:calc(100% - 136px);line-height:1.15;padding:0 10px;border-radius:20px;border:1px solid #edc47491;color:#ffedc6;background:#15091cd9;height:35px;font-size:12px;font-weight:700;pointer-events:none}
+#filmWatch.danger{color:#fff7ba;background:#89112e}
+@media(max-height:700px){
+ #filmWatch{top:calc(var(--top) + 6px);height:33px}
+ #overlay.caseNotice .body{gap:6px;padding:9px 12px 12px}
+ #overlay.caseNotice .line{padding:7px 9px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:600px){
+ #trickStrip.atTable:not(.inFilm){left:24%;width:48%;height:14vw;max-height:calc(100dvh - var(--head) - var(--navH) - 12px)}
+}
+#show #remoteFilm.danger{border-color:#ff795c}

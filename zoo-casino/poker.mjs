@@ -11,7 +11,7 @@ import {glitz,marquee,flare} from './glitz.mjs';
 import {shower} from './stage.mjs';
 import {tile} from './live-bj.mjs';
 import {shadows} from './world.mjs';
-import {POKER,handNames,best,score as score5,category,hopes,oddsOf,discards,openHand,act as play,trade,choose,finish,think,tellOf,truth,live,pot,owed,canRaise,raiseTo,draw3,dealerFor,high,suit,acts,newDuel,duelStep} from './poker-rules.mjs';
+import {POKER,handNames,best,score as score5,category,hopes,oddsOf,discards,openHand,act as play,trade,deal,cardsOf,choose,finish,think,tellOf,truth,live,pot,owed,canRaise,raiseTo,draw3,dealerFor,high,suit,acts,newDuel,duelStep} from './poker-rules.mjs';
 import {lines,tones,bearing,stare,verdict,pickLine} from './poker-folk.mjs';
 import {clamp,fmt,signed,clock} from './rules.mjs';
 import {$,chars} from './ui.mjs';
@@ -23,6 +23,11 @@ const floorSpots=[{x:-2.12,z:-1.0,ry:.62,card:[-1.42,-.42],bet:[-.86,-.5]},{x:.8
  // The last duel: Garu straight ahead, Inarizushi dealing at the side.
  duelSpots=[{x:.12,z:-2.25,ry:0,card:[.12,-1.22],bet:[.7,-.82]}],duelPost={x:-1.95,z:-1.35,ry:.62};
 const swap={strong:'bluff',bluff:'strong'};
+// Which game was played last is remembered, like the volume is.
+const STYLE='zoo-midnight:poker-style',remembered=()=>{try{return localStorage.getItem(STYLE)==='holdem'}catch{return false}};
+const games=[['draw','ファイブカードドロー','手札5枚、1回交換'],['holdem','テキサスホールデム','手札2枚＋場の5枚']];
+const manual={draw:'手札は5枚。いらないカードを1回だけ交換して、いちばん強い役を作った人の勝ち。相手を全員降ろしても勝ちです。何枚替えたか、どんな癖が出たかで、相手の手を読めます。',holdem:'手札は2枚。場には3枚、1枚、1枚とカードが開き、そのたびに賭けます。手札と場の合わせて7枚から、いちばん強い5枚を作った人の勝ち。相手を全員降ろしても勝ちです。'};
+const streets=['','フロップ','ターン','リバー'];
 const say={fold:'降りる',check:'チェック',call:'コール',bet:'ベット',raise:'レイズ',allin:'オールイン'};
 const suits=['♠','♥','♣','♦'],short=id=>suits[suit(id)]+['A','2','3','4','5','6','7','8','9','10','J','Q','K'][id%13],red=id=>[1,3].includes(suit(id));
 // How each hand comes together: when each of its five cards arrives, from
@@ -48,7 +53,7 @@ export function pokerTable(getWorld,house){
  $('game').insertBefore(el,$('toast'));
  const q=s=>el.querySelector(s),cam=new T.PerspectiveCamera(46,1,.1,70);
  let S=null,home=null,done=null,phase='',vip=false,H=null,ids=[],host='',t=0,last=0,queue=[],hurry=1,serial=0,opened=0,wins=0;
- let mine=[],theirs=[],picks=[],show=null,paid=0,stamped=0,myCat=0,odds=null,lookUsed=false,peekUsed=false,picking='',moods=[],told=[],reds=[],eyeAt=null,aimAt=null,wide=5.4,shake=0,focus=-1,focusEnd=0,sayEnd=0,stampEnd=0,gaze={mode:'away',until:0},rain=-1,party='idle',partyEnd=0,outcome=null,dark=0,sumFrom=0,tally=null,busy=false,peeked={},potShown=0,thinking=-1,dealt=0,swayX=0,gazeTold='';
+ let holdem=remembered(),mine=[],theirs=[],commons=[],copies=[],allDrama=false,picks=[],show=null,paid=0,stamped=0,myCat=0,odds=null,lookUsed=false,peekUsed=false,picking='',moods=[],told=[],reds=[],eyeAt=null,aimAt=null,wide=5.4,shake=0,focus=-1,focusEnd=0,sayEnd=0,stampEnd=0,gaze={mode:'away',until:0},rain=-1,party='idle',partyEnd=0,outcome=null,dark=0,sumFrom=0,tally=null,busy=false,peeked={},potShown=0,thinking=-1,dealt=0,swayX=0,gazeTold='';
  const rules=()=>duel?{sb:duel.sb,bb:duel.bb,cap:duel.cap,rake:0,least:1}:POKER[vip?'vip':'floor'],tag=i=>q('.pokTags').children[i];
  const later=(dt,fn)=>{queue.push({at:t+dt,n:serial++,fn})};
  el.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-k]');if(b){if(!b.disabled)press(...b.dataset.k.split(':'));return}
@@ -76,7 +81,10 @@ export function pokerTable(getWorld,house){
  function wave(x,y,z,size=1,color=0xffd36a,flat=true){const w=S.waves.find(w=>w.at<0)??S.waves[0];Object.assign(w,{at:t,size});w.o.position.set(x,y,z);w.o.rotation.x=flat?PI/2:0;w.o.material.color.setHex(color)}
  function thud(name,k,x,z,color){sound(name);if(!calm())shake=max(shake,k);wave(x,TOP+.05,z,.9+k,color)}
  // Where your own five lie, best groups first, and how they settle there.
- const slot=k=>tall0()?{x:(k-2)*.785,y:TOP+.3+.012*k,z:1.72,s:.76,rx:FLAT+.42,rz:(2-k)*.018}:{x:(k-2)*.72,y:TOP+.24,z:1.75,s:.68,rx:FLAT+.5,rz:0};
+ const low0=()=>{const v=$('view');return v.clientHeight/v.clientWidth<1.75};
+ const slot=k=>H?.board?tall0()?{x:(k-.5)*(low0()?.8:.9),y:TOP+.3+.012*k,z:low0()?1.95:2.2,s:low0()?.74:.84,rx:FLAT+.42,rz:(.5-k)*.07}:{x:(k-.5)*.8,y:TOP+.37,z:2.05,s:.74,rx:FLAT+.5,rz:(.5-k)*.06}:tall0()?{x:(k-2)*.785,y:TOP+.3+.012*k,z:1.72,s:.76,rx:FLAT+.42,rz:(2-k)*.018}:{x:(k-2)*.72,y:TOP+.36,z:1.7,s:.68,rx:FLAT+.5,rz:0};
+ // A seat's hand as it counts: its own cards, and in hold'em the board as well.
+ const all=i=>cardsOf(H,H.seats[i]),top5=i=>best(all(i)),blank=i=>H.board&&all(i).length<5&&!top5(i).cat,titled=i=>blank(i)?H.seats[i].cards.map(short).join(' '):top5(i).name;
  const tidy=()=>{const o=best(H.seats[0].cards).cards;mine.sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id))};
  const settleIn=(delay=0)=>mine.forEach((c,k)=>move(c,delay+k*.02,.2,{...slot(k),ry:0},{ease:'smooth'}));
  // A new card hangs in the air, turns, and is driven down.
@@ -84,12 +92,27 @@ export function pokerTable(getWorld,house){
   const p=slot(k);move(c,at,.2,{x:p.x,y:TOP+1.2,z:1.7,s:.98,rx:FLAT+.75,rz:0},{go:()=>sound('card')});move(c,at+.2+hold,.15,{ry:0},{ease:'smooth',go:()=>sound('turn')});
   move(c,at+.37+hold,.09,{...p},{ease:'in',hit:()=>thud(last?'slam-high':'slam',last?.6:.38,p.x,1.6)});return at+.46+hold
  }
+ // The middle of the table in hold'em. High enough that the near edge, tipped down, stays clear of the felt and its gold line.
+ const middle=i=>({x:(i-2)*.78,y:TOP+.15,z:.64,s:.74,rx:FLAT+.12,ry:0,rz:0});
+ // A card for the middle hangs over its place, turns, and is driven down.
+ function street(fresh,base){
+  const first=commons.length,many=fresh.length>1;let end=0;
+  fresh.forEach((id,j)=>{
+   const c=newCard(id),i=first+j,p=middle(i),at=base+j*(many?.17:0),hold=allDrama?.75:many?.08:.3;commons.push(c);
+   move(c,at,.24,{x:p.x,y:TOP+1.05,z:.75,s:.86,rx:FLAT+.62,rz:0},{go:()=>sound('card')});
+   move(c,at+.24+hold,.17,{ry:0},{ease:'smooth',go:()=>sound('turn')});
+   move(c,at+.24+hold+.21,.1,p,{ease:'in',hit:()=>thud(many?'slam':'slam-high',many?.35:.6,p.x,.5)});
+   if(allDrama)for(const u of [.1,.42,.7])later(at+u,()=>sound('beat'));
+   end=max(end,at+.24+hold+.31)
+  });
+  return end+.06
+ }
  // The five cards of your best hand jump when it has just become a better one.
  function read(quiet){
-  if(!H||H.seats[0].out)return;const b=best(H.seats[0].cards),better=b.cat>myCat;
-  for(const c of mine)c.glow=0;
-  if(b.cat){const core=b.cards.slice(0,b.core);let j=0;for(const id of core){const c=mine.find(c=>c.id===id);if(!c)continue;c.glow=1;if(better){const y=c.p.y;move(c,j*.045,.13,{y:y+.34},{ease:'out'});move(c,j*.045+.13,.1,{y},{ease:'in'})}j++}}
-  if(better&&!quiet){later(.24,()=>{stamp(b.name+'！',b.cat>3?'big':'');thud(b.cat>3?'slam21':b.cat>1?'slam-high':'slam',.3+.12*b.cat,0,.5,b.cat>4?0xff7ad0:0xffd36a);if(b.cat>3){flare('gold');party='hot';partyEnd=t+1.2}})}
+  if(!H||H.seats[0].out)return;const b=top5(0),better=b.cat>myCat,near=[...mine,...commons];
+  for(const c of near)c.glow=0;
+  if(b.cat){const core=b.cards.slice(0,b.core);let j=0;for(const id of core){const c=near.find(c=>c.id===id);if(!c)continue;c.glow=1;if(better){const y=c.p.y;move(c,j*.045,.13,{y:y+.34},{ease:'out'});move(c,j*.045+.13,.1,{y},{ease:'in'})}j++}}
+  if(better&&!quiet){later(.24,()=>{stamp(b.name+'！',(b.cat>3?'big':'')+(H.board?' above':''));thud(b.cat>3?'slam21':b.cat>1?'slam-high':'slam',.3+.12*b.cat,0,.5,b.cat>4?0xff7ad0:0xffd36a);if(b.cat>3){flare('gold');party='hot';partyEnd=t+1.2}})}
   myCat=b.cat
  }
  // ---- Chips -----------------------------------------------------------------
@@ -148,7 +171,7 @@ export function pokerTable(getWorld,house){
   if(!ids.length){q('.raceBar').innerHTML='<div class="pokSit"><p>今夜は、もうポーカーの相手がいません。全員のチップを巻き上げました。</p><button data-k="leave" class="go"><b>席を立つ</b></button></div>';return}
   const newcomer=first?ids[floor(Math.random()*ids.length)]:ids.find(id=>!before.includes(id));sitBar(first);if(newcomer)later(.5,()=>talk(newcomer,lines[newcomer].hi,3000))
  }
- function clearTable(){H=null;queue=[];mine=[];picks=[];theirs=[];show=null;tally=null;phase='sit';hurry=1;party='idle';moods=[];told=[];reds=[0,0,0,0];thinking=-1;busy=false;delete el.dataset.open;q('.pokVs').hidden=q('.pokStamp').hidden=q('.pokWin').hidden=q('.pokPot').hidden=true;q('.pokDark').style.opacity=0;q('.pokDuel').hidden=true;top();purses()}
+ function clearTable(){H=null;queue=[];mine=[];picks=[];theirs=[];commons=[];copies=[];show=null;tally=null;phase='sit';hurry=1;party='idle';moods=[];told=[];reds=[0,0,0,0];thinking=-1;busy=false;delete el.dataset.open;q('.pokVs').hidden=q('.pokStamp').hidden=q('.pokWin').hidden=q('.pokPot').hidden=true;q('.pokDark').style.opacity=0;q('.pokDuel').hidden=true;top();purses()}
  function duelBar(){
   q('.raceBar').innerHTML='<div class="pokSit"><p><b>ガルおじとの最終対決</b>おたがいに '+fmt(duel.stake)+' を積んで、相手のチップを全部奪ったほうの勝ち。参加料は2局ごとに上がります。のぞき見はなし。頼れるのは、癖を読む目だけです。</p><div class="pair"><button data-k="book">役と癖</button><button data-k="deal" class="go"><b>勝負！</b><small>参加料 '+fmt(duel.bb)+'</small></button></div></div>';
   later(.4,()=>talk('garu','ディーラーとしてじゃねえ。一人の男として、あんたと打つ',3400));later(.9,()=>{stamp('最終対決','big',1700);sound('slam21');flare('red');shake=.7})
@@ -162,34 +185,46 @@ export function pokerTable(getWorld,house){
  }
  function sitBar(intro){
   const r=rules(),short=bank.chips()<r.least,names=ids.map(id=>chars[id]).join('、');
-  q('.raceBar').innerHTML='<div class="pokSit"><p><b>今夜の相手は、'+names+'</b>'+(intro?'手札は5枚。いらないカードを1回だけ交換して、いちばん強い役を作った人の勝ち。相手を全員降ろしても勝ちです。何枚替えたか、どんな癖が出たかで、相手の手を読めます。':'')+'</p><div class="pair"><button data-k="book">役と癖</button><button data-k="deal" class="go" '+(short?'disabled':'')+'><b>カードを配る</b><small>'+(short?'チップが足りません':'参加料 '+fmt(r.bb))+'</small></button></div></div>'
+  q('.raceBar').innerHTML='<div class="pokSit"><div class="pokGames" role="group" aria-label="ルール">'+games.map(([k,n,s])=>'<button data-k="game:'+k+'" aria-pressed="'+((k==='holdem')===holdem)+'"><b>'+n+'</b><small>'+s+'</small></button>').join('')+'</div><p><b>今夜の相手は、'+names+'</b>'+(intro?manual[holdem?'holdem':'draw']:'')+'</p><div class="pair"><button data-k="book">役と癖</button><button data-k="deal" class="go" '+(short?'disabled':'')+'><b>カードを配る</b><small>'+(short?'チップが足りません':holdem?'参加料は順番に '+r.sb+' か '+r.bb:'参加料 '+fmt(r.bb))+'</small></button></div></div>'
  }
  // A rival's five, fanned face down in front of them.
- const held=(i,k)=>{const p=spots[i-1],a=(k-2)*-.13+p.ry*.5;return {x:p.card[0]+(k-2)*.15,y:TOP+.045+k*.008,z:p.card[1]+.02*abs(k-2),s:.42,rz:a,rx:FLAT,ry:PI}};
- const tidy0=()=>{const s=H.seats[0];s.cards=best(s.cards).cards};
+ const held=(i,k)=>{const p=spots[i-1];if(H.board)return {x:p.card[0]+(k-.5)*.3,y:TOP+.045+k*.012,z:p.card[1],s:.46,rz:(k-.5)*-.16+p.ry*.6,rx:FLAT,ry:PI};const a=(k-2)*-.13+p.ry*.5;return {x:p.card[0]+(k-2)*.15,y:TOP+.045+k*.008,z:p.card[1]+.02*abs(k-2),s:.42,rz:a,rx:FLAT,ry:PI}};
+ const tidy0=()=>{const s=H.seats[0];s.cards=best(s.cards).cards},size=()=>H.board?2:5;
  function begin(){
   if(!bank.open())return;const room=bank.room(),r=rules();phase='play';hurry=1;opened++;paid=0;myCat=0;odds=null;lookUsed=peekUsed=false;picking='';moods=ids.map(()=>'');told=ids.map(()=>'');peeked={};outcome=null;dealt=0;focus=-1;
-  delete el.dataset.open;q('.pokVs').hidden=true;for(const c of S.cards)c.t.g.removeFromParent();S.cards=[];mine=[];picks=[];theirs=[];for(const g of S.bets)lose(g);S.bets=[];if(S.pile)lose(S.pile);S.pile=null;show=null;S.burst=rain=-9;
-  H=openHand([{id:'you',stack:bank.chips()},...ids.map(id=>({id,stack:room[id]}))],r,opened%(ids.length+1));if(duel)H.styles={garu:acts[duel.act].style};for(let i=0;i<ids.length;i++)call(i,'');
+  delete el.dataset.open;q('.pokVs').hidden=true;for(const c of S.cards)c.t.g.removeFromParent();S.cards=[];mine=[];picks=[];theirs=[];commons=[];copies=[];allDrama=false;delete el.dataset.bare;for(const g of S.bets)lose(g);S.bets=[];if(S.pile)lose(S.pile);S.pile=null;show=null;S.burst=rain=-9;
+  H=openHand([{id:'you',stack:bank.chips()},...ids.map(id=>({id,stack:room[id]}))],r,opened%(ids.length+1),Math.random,holdem&&!duel);if(duel)H.styles={garu:acts[duel.act].style};for(let i=0;i<ids.length;i++)call(i,'');
   const D=H.button,at=D?[spots[D-1].card[0]+(D===1?.5:-.5),spots[D-1].card[1]+.08]:[1.3,1.55];S.button.visible=true;S.button.position.set(at[0],TOP+.055,at[1]);
   pay();q('.raceBar').innerHTML='';top();sound('hush');busy=true;
   H.seats.forEach((s,i)=>{if(s.paid){later(.05,()=>toss(i,s.paid));if(i)call(i-1,'参加料 '+fmt(s.paid))}});q('.pokTags').querySelectorAll('em').forEach(e=>e.textContent='');
-  // Five rounds, one card each, quick as the dealer's wrist.
-  tidy0();const n=H.seats.length;for(let k=0;k<5;k++)for(let j=1;j<=n;j++){const i=(H.button+j)%n,c=newCard(H.seats[i].cards[k]),at=.15+(k*n+j-1)*.034;if(i){theirs[i]??=[];theirs[i].push(c);move(c,at,.18,held(i,k),{arc:.3,go:()=>k%2||sound('card')})}
+  // One card each a round, quick as the dealer's wrist.
+  tidy0();const n=H.seats.length,N=size(),pace=H.board?.07:.034;for(let k=0;k<N;k++)for(let j=1;j<=n;j++){const i=(H.button+j)%n,c=newCard(H.seats[i].cards[k]),at=.15+(k*n+j-1)*pace;if(i){theirs[i]??=[];theirs[i].push(c);move(c,at,.18,held(i,k),{arc:.3,go:()=>k%2||sound('card')})}
    else{mine.push(c);move(c,at,.2,{x:slot(k).x,y:TOP+1.0,z:1.85,s:.86,rx:FLAT+.75,rz:0},{go:()=>sound('card')})}}
-  const seen=.15+5*n*.034+.2;mine.forEach((c,k)=>{move(c,seen+k*.075,.14,{ry:0},{ease:'smooth',go:()=>sound('turn')});move(c,seen+k*.075+.15,.09,slot(k),{ease:'in',hit:()=>thud(k===4?'slam-high':'slam',k===4?.5:.25,c.p.x,1.6)})});
+  const seen=.15+N*n*pace+.2;mine.forEach((c,k)=>{move(c,seen+k*.075,.14,{ry:0},{ease:'smooth',go:()=>sound('turn')});move(c,seen+k*.075+.15,.09,slot(k),{ease:'in',hit:()=>thud(k===N-1?'slam-high':'slam',k===N-1?.5:.25,c.p.x,1.6)})});
   later(seen+.72,()=>{busy=false;read();waitBar();next()});potBox();purses()
  }
  function pay(){const n=H.seats[0].paid-paid;if(n>0)bank.pay(n);paid=H.seats[0].paid;top()}
  // ---- Whose move ----------------------------------------------------------------
  function next(){
   if(!S||!H)return;potBox();purses();if(H.phase==='bet'){H.turn?other():yours();return}
-  thinking=-1;if(H.phase==='draw'){
+  thinking=-1;if(H.phase==='deal'){
+   const wait=S.bets.length?.3:.05;busy=true;gather();
+   // Nobody can bet any more: the hands lie open before the rest is dealt.
+   if(live(H).filter(s=>s.stack).length<2&&!allDrama){allDrama=true;el.dataset.bare='1';later(.1,()=>{stamp('勝負！！','big',900);sound('gl-rise');party='tense';partyEnd=1e9});let n=0;for(const s of live(H)){const i=H.seats.indexOf(s);if(i)bare(i,.5+.32*n++)}queue.push({at:t+1.3+.32*n,n:serial++,fn:run});return}
+   later(wait,run);return
+  }
+  if(H.phase==='draw'){
    if(S.bets.length){busy=true;gather();for(let i=0;i<ids.length;i++)if(!H.seats[i+1].out&&H.seats[i+1].stack)call(i,'');later(.32,next);return}
    if(H.turn)swapOther();else swapMine();return
   }
   gather();later(.35,H.phase==='show'?showdown:quietEnd)
  }
+ // ---- The board ----
+ function run(){
+  const fresh=deal(H);if(!fresh)return next();for(let i=0;i<ids.length;i++)if(!H.seats[i+1].out&&H.seats[i+1].stack)call(i,'');
+  sound('hush');if(!allDrama)stamp(streets[H.street],'street',620);const end=street(fresh,allDrama?.05:.3);later(end,()=>{read();if(!allDrama)waitBar();later(allDrama?.75:.32,()=>{busy=false;next()})})
+ }
+ function bare(i,delay){const p=spots[i-1];theirs[i].forEach((c,j)=>{c.open=true;move(c,delay+j*.06,.12,{y:TOP+.42,ry:0},{ease:'smooth',go:()=>sound('turn')});move(c,delay+.13+j*.06,.09,{x:p.card[0]*(i===2?1:.94)+(j-.5)*.5,y:TOP+.16,z:p.card[1]+.05,s:.62,rx:FLAT+.2,rz:0},{ease:'in',hit:()=>j&&thud('slam',.35,p.card[0],p.card[1])})})}
  // ---- The draw --------------------------------------------------------------
  function drew(k,n){const e=tag(k)?.querySelector('em');if(e){e.textContent=n?n+'枚替えた':'交換なし';e.className='';void e.offsetWidth;e.className='in'+(n?'':' zero')}}
  function swapOther(){
@@ -236,9 +271,9 @@ export function pokerTable(getWorld,house){
  }
  function waitBar(){const s=H?.seats[0];if(!s||s.out||phase!=='play')return;q('.raceBar').innerHTML='<div class="pokPlay wait">'+holding(s)+'</div></div>'}
  const eyes=()=>gaze.mode==='look'?'見られている':gaze.mode==='warn'?'視線がもどる！':'今なら見ていない';
- const holding=s=>'<div class="pokHand"><b>'+best(s.cards).name+'</b>';
+ const holding=()=>'<div class="pokHand"><b>'+titled(0)+'</b>';
  function bar(){
-  if(!mineToPlay())return;const s=H.seats[0],due=owed(H,s),fair=1/live(H).length,star=clamp(Math.round(1+4*clamp((odds/fair-.6)/1.1)),1,5),hope=H.street?'':hopes(s.cards),up=canRaise(H,s),opts=up?[['小',.5],['大',1],['オールイン',Infinity]].map(([n,p])=>[n,raiseTo(H,s,p)]):[],verb=H.cur?'レイズ':'ベット';
+  if(!mineToPlay())return;const s=H.seats[0],due=owed(H,s),fair=1/live(H).length,star=clamp(Math.round(1+4*clamp((odds/fair-.6)/1.1)),1,5),hope=H.board?hopes(s.cards,H.board):H.street?'':hopes(s.cards),up=canRaise(H,s),opts=up?[['小',.5],['大',1],['オールイン',Infinity]].map(([n,p])=>[n,raiseTo(H,s,p)]):[],verb=H.cur?'レイズ':'ベット';
   const list=opts.filter(([,to],i)=>i===2||to<opts[2][1]);
   if(picking){q('.raceBar').innerHTML='<div class="pokPlay"><p class="ask">'+(picking==='look'?'だれの様子を見る？':'だれの手札をのぞく？')+'</p><div class="pokWho">'+live(H).slice(1).map(o=>{const i=H.seats.indexOf(o);return '<button data-k="who:'+i+'" style="--tone:'+tones[o.id]+'"><b>'+chars[o.id]+'</b></button>'}).join('')+'<button data-k="back">やめる</button></div></div>';return}
   q('.raceBar').innerHTML='<div class="pokPlay">'+holding(s)+'<span aria-label="勝ち目 5段階で'+star+'">勝ち目<i>'+'★'.repeat(star)+'<u>'+'★'.repeat(5-star)+'</u></i></span>'+(hope?'<em>'+hope+'</em>':'')+'</div>'+
@@ -250,6 +285,8 @@ export function pokerTable(getWorld,house){
   if(op==='book'){book();return}if(op==='shut'){q('.pokBook').hidden=true;sound('tap');return}
   if(op==='leave'){if(phase!=='play')close();return}
   if(op==='yield'&&duel&&phase==='result'){const b=q('[data-k=yield]');if(b.dataset.sure){duel.me=0;close()}else{b.dataset.sure=1;b.textContent='本当に降参？';sound('warn')}return}
+  if(op==='game'&&phase==='sit'){holdem=v==='holdem';try{localStorage.setItem(STYLE,v)}catch{}sound('deal');sitBar(true);return}
+  if(op==='rules'&&phase==='result'){sound('tap');seat(false);for(const c of S.cards)c.t.g.removeFromParent();S.cards=[];tags();if(ids.length)sitBar(true);return}
   if(op==='deal'&&phase==='sit'){begin();return}
   if(op==='again'&&phase==='result'){if(duel){sound('tap');seat(false);return}const before=ids.join();seat(false);if(ids.length&&ids.join()===before&&bank.chips()>=rules().least)begin();return}
   if(H?.phase==='draw'&&H.turn===0&&!busy){
@@ -262,7 +299,7 @@ export function pokerTable(getWorld,house){
   if(op==='look'||op==='peek'){const on=live(H).slice(1);if(op==='look'&&lookUsed||op==='peek'&&peekUsed)return;sound('tap');if(on.length===1){(op==='look'?study:peep)(H.seats.indexOf(on[0]));return}picking=op;bar();return}
   if(op==='who'){const i=+v;if(!picking||H.seats[i].out)return;const f=picking;picking='';(f==='look'?study:peep)(i);return}
   const s=H.seats[0];picking='';
-  if(op==='fold'){play(H,'fold');busy=true;q('.raceBar').innerHTML='';mine.forEach((c,j)=>{c.glow=0;move(c,j*.03,.24,trash(j),{arc:.4})});sound('card');stamp('降りた','cold',800);later(.45,passed);return}
+  if(op==='fold'){play(H,'fold');busy=true;q('.raceBar').innerHTML='';[...mine,...commons].forEach(c=>c.glow=0);mine.forEach((c,j)=>move(c,j*.03,.24,trash(j),{arc:.4}));sound('card');stamp('降りた','cold',800);later(.45,passed);return}
   let kind;if(op==='call')kind=play(H,'call');if(op==='up'){const to=+v;kind=play(H,'raise',to)}if(!kind)return;
   const e=H.events.at(-1);pay();toss(0,e.paid);q('.raceBar').innerHTML='';if(kind==='allin'){stamp('オールイン！！','big',1100);sound('slam21');flare('gold');shake=.9;party='hot';partyEnd=t+1.4}else if(kind==='raise'||kind==='bet'){stamp(say[kind]+' '+fmt(e.to),'',700);sound('slam');shake=.35}else sound(kind==='check'?'tap':'chip');
   busy=true;waitBar();potBox();later(kind==='allin'?.8:.22,next)
@@ -280,7 +317,7 @@ export function pokerTable(getWorld,house){
    const ok=bank.caught();if(!ok){later(1.8,()=>close());return}
    later(1.3,()=>{play(H,'fold');mine.forEach((c,j)=>{c.glow=0;move(c,j*.03,.24,trash(j),{arc:.4})});passed()});return
   }
-  const c=theirs[i][floor(Math.random()*5)],was={...c.p};sound('lift');move(c,.15,.24,{x:was.x*.72,y:TOP+.95,z:was.z+.75,s:.8,rx:-.55,rz:0},{});move(c,.42,.16,{ry:0},{ease:'smooth',go:()=>sound('turn')});move(c,1.35,.14,{ry:PI},{ease:'smooth'});move(c,1.5,.16,was,{ease:'in',hit:()=>sound('card')});
+  const c=theirs[i][floor(Math.random()*size())],was={...c.p};sound('lift');move(c,.15,.24,{x:was.x*.72,y:TOP+.95,z:was.z+.75,s:.8,rx:-.55,rz:0},{});move(c,.42,.16,{ry:0},{ease:'smooth',go:()=>sound('turn')});move(c,1.35,.14,{ry:PI},{ease:'smooth'});move(c,1.5,.16,was,{ease:'in',hit:()=>sound('card')});
   later(.6,()=>{peeked[i]=c.id;stamp(short(c.id)+' が見えた','low '+(red(c.id)?'red':''),1100);call(k,short(c.id)+' を持っている')});later(1.75,()=>{busy=false;bar()})
  }
  function learn(k,cards){
@@ -295,53 +332,61 @@ export function pokerTable(getWorld,house){
  // ---- Endings --------------------------------------------------------------------
  // You are out: the rest is played at once, and whoever took it shows.
  function passed(){
-  H.seats[0].out=true;const early=!H.street;let guard=0;while(H.phase!=='won'&&H.phase!=='show'&&guard++<90){if(H.phase==='draw'){const i=H.turn,at=trade(H,choose(H,i))??[];at.forEach(p=>{const c=theirs[i][p];c.id=H.seats[i].cards[p];c.t.front(c.id)});drew(i-1,at.length);continue}const k=H.turn-1,d=think(H),kind=play(H,d.type,d.to)||play(H,'call');if(kind!=='fold')told[k]={tell:tellOf(d.mood),true:d.mood};else call(k,say.fold,'cold')}
+  H.seats[0].out=true;const early=!H.street;let guard=0;while(H.phase!=='won'&&H.phase!=='show'&&guard++<90){if(H.phase==='deal'){deal(H);continue}if(H.phase==='draw'){const i=H.turn,at=trade(H,choose(H,i))??[];at.forEach(p=>{const c=theirs[i][p];c.id=H.seats[i].cards[p];c.t.front(c.id)});drew(i-1,at.length);continue}const k=H.turn-1,d=think(H),kind=play(H,d.type,d.to)||play(H,'call');if(kind!=='fold')told[k]={tell:tellOf(d.mood),true:d.mood};else call(k,say.fold,'cold')}
   for(let i=1;i<H.seats.length;i++)if(H.seats[i].out)theirs[i].forEach((c,j)=>move(c,0,.2,trash(j+i)));
-  gather();
-  const f=finish(H),w=f.winners[0];later(.55,()=>{q('.pokPot').hidden=true;compare();
-   for(const i of live(H).map(s=>H.seats.indexOf(s)))flip(i,0,f);const s=H.seats[w],b=best(s.cards),bluff=told[w-1]?.true==='bluff'&&!f.shown;
-   later(.4,()=>{if(bluff){stamp('ブラフだった！','bad',1300);sound('sigh')}talk(ids[w-1],lines[ids[w-1]].win,2400);moods[w-1]='won';settle(f,{early,text:bluff?chars[ids[w-1]]+'は、'+b.name+'で押していました':chars[ids[w-1]]+'の'+b.name})})
+  gather();if(H.board)H.board.slice(commons.length).forEach((id,j)=>{const c=newCard(id);commons.push(c);move(c,.05+j*.06,.18,middle(commons.length-1),{arc:.3,hit:()=>sound('card')})});
+  const f=finish(H),w=f.winners[0];later(H.board?.75:.55,()=>{q('.pokPot').hidden=true;compare();
+   for(const i of live(H).map(s=>H.seats.indexOf(s)))flip(i,0,f);const bluff=told[w-1]?.true==='bluff'&&!f.shown;
+   later(.4,()=>{if(bluff){stamp('ブラフだった！','bad',1300);sound('sigh')}talk(ids[w-1],lines[ids[w-1]].win,2400);moods[w-1]='won';settle(f,{early,text:bluff?chars[ids[w-1]]+'は、'+titled(w)+'で押していました':blank(w)?chars[ids[w-1]]+'の勝ち':chars[ids[w-1]]+'の'+titled(w)})})
   })
  }
  // Everyone's five, laid open where they sit, each with its name under it.
- const lay=(i,j,core=5)=>{const [x,z,p,s]=i?duel?[0,-.95,.66,.64]:[[-1.22,.1],[.22,-1.16],[1.22,.1]][i-1].concat(.47,.5):[0,1.8,.7,.7];return {x:x+(j-2)*p,y:TOP+.2+j*.008,z:z-(j<core?.07:0),s,rx:FLAT+.12,ry:0,rz:0}};
- const row=i=>{const pool=i?theirs[i]:mine;return best(H.seats[i].cards).cards.map(id=>pool.find(c=>c.id===id))};
- function compare(){const b=q('.pokVs');el.dataset.open='1';b.hidden=false;b.innerHTML=H.seats.map((s,i)=>'<div class="'+(s.out?'out in':'')+'" style="--tone:'+(i?tones[ids[i-1]]:'#ffe27a')+'"><b>'+(i?chars[ids[i-1]]:'あなた')+'</b><i>'+(s.out?'降りた':'')+'</i><u></u></div>').join('')}
- function named(i){const d=q('.pokVs').children[i];d.querySelector('i').textContent=best(H.seats[i].cards).name;d.classList.remove('in');void d.offsetWidth;d.classList.add('in')}
- function layMine(at=0){const n=best(H.seats[0].cards).core;row(0).forEach((c,j)=>move(c,at+j*.02,.22,lay(0,j,n)));later(at+.2,()=>named(0))}
+ const lay=(i,j,core=5)=>{const [x,z,p,s]=i?duel?[0,-.95,.66,.64]:[[-1.22,.1],[.22,-1.16],[1.22,.1]][i-1].concat(.47,.5):[0,1.8,.7,.7];return {x:x+(j-2)*p,y:TOP+.2+j*.008,z:z-(j<core?.07:0),s,rx:FLAT+.12,ry:0,rz:0}},from5=i=>(5-row(i).length)/2;
+ // In hold'em several seats may count the same card of the board, so each gets its own copy of it.
+ function row(i){
+  const own=i?theirs[i]:mine;return top5(i).cards.map(id=>{let c=own.find(c=>c.id===id)??copies[i]?.find(c=>c.id===id);if(c)return c;
+   const from=commons.find(c=>c.id===id);c=newCard(id);Object.assign(c.p,from.p,{y:from.p.y+.004*(i+1),ry:0});place(c);(copies[i]??=[]).push(c);return c})
+ }
+ // A card in the hand that is not among the five steps back.
+ const spare=(i,at=0)=>{const five=row(i);(i?theirs[i]:mine).filter(c=>!five.includes(c)).forEach(c=>{const p=lay(i,2);c.glow=0;move(c,at,.2,{x:p.x,y:TOP+.05,z:p.z-.12,s:.2,ry:0,rx:FLAT})})};
+ function compare(){const b=q('.pokVs');el.dataset.open='1';delete el.dataset.bare;b.hidden=false;b.innerHTML=H.seats.map((s,i)=>'<div class="'+(s.out?'out in':'')+'" style="--tone:'+(i?tones[ids[i-1]]:'#ffe27a')+'"><b>'+(i?chars[ids[i-1]]:'あなた')+'</b><i>'+(s.out?'降りた':'')+'</i>'+(H.board&&!s.out?'<small></small>':'')+'<u></u></div>').join('');H.seats.forEach((s,i)=>s.out||row(i));commons.forEach((c,j)=>{c.glow=0;move(c,0,.24,trash(j),{ease:'smooth'})})}
+ const chips=l=>l.map(id=>'<s class="'+(red(id)?'r':'')+'">'+short(id)+'</s>').join('');
+ function label(d,i){d.querySelector('i').textContent=blank(i)?'':top5(i).name;const own=d.querySelector('small');if(own)own.innerHTML='手札'+chips(H.seats[i].cards)}
+ function named(i){const d=q('.pokVs').children[i];label(d,i);d.classList.remove('in');void d.offsetWidth;d.classList.add('in')}
+ function layMine(at=0){const n=top5(0).core,k=from5(0);spare(0,at);row(0).forEach((c,j)=>move(c,at+j*.02,.22,lay(0,j+k,n+k)));later(at+.2,()=>named(0))}
  // Back from the finish to the seats, with who took what.
  function verdictRow(){
   const f=outcome.f;show=null;dark=0;q('.pokStamp').hidden=true;focus=-1;if(!el.dataset.open)compare();
   H.seats.forEach((s,i)=>{const net=f.pays[i]-s.paid,d=q('.pokVs').children[i],won=f.winners.includes(i),pool=i?theirs[i]:mine;
-   if(!s.out&&(f.shown||pool[0].open||!i)){const n=best(s.cards).core;row(i).forEach((c,j)=>{c.path=[];c.glow=won&&j<n?1:0;move(c,.02*j,.24,lay(i,j,n))});d.querySelector('i').textContent=best(s.cards).name}
-   d.classList.add('in');d.classList.toggle('won',won);d.querySelector('u').textContent=(won?'勝ち ':'')+signed(net)})
+   if(!s.out&&(f.shown||pool[0].open||!i)){const n=top5(i).core,k=from5(i);spare(i);row(i).forEach((c,j)=>{c.path=[];c.glow=won&&j<n?1:0;move(c,.02*j,.24,lay(i,j+k,n+k))});label(d,i)}
+   d.classList.add('in');d.classList.toggle('won',won);d.querySelector('u').textContent=(won?f.winners.length>1?'山分け ':'勝ち ':'')+signed(net)})
   sound('slam')
  }
  // Two hands of the same name: say what settled it.
  function why(f){
-  const w=f.winners[0],b=best(H.seats[w].cards),ranks=x=>x.cards.slice(0,x.core).map(high).join();if(!f.shown||f.winners.length>1)return '';
-  const same=H.seats.map((s,i)=>s.out||i===w?null:best(s.cards)).filter(x=>x?.cat===b.cat);if(!same.length)return '';
+  const w=f.winners[0],b=top5(w),ranks=x=>x.cards.slice(0,x.core).map(high).join();if(!f.shown||f.winners.length>1)return '';
+  const same=H.seats.map((s,i)=>s.out||i===w?null:top5(i)).filter(x=>x?.cat===b.cat);if(!same.length)return '';
   return b.name+'どうしは、'+(b.core<5&&same.some(x=>ranks(x)===ranks(b))?'残りのカードが強いほうが勝ち':b.core<5?'役の数字が強いほうが勝ち':'数字が強いほうが勝ち')
  }
  function flip(i,delay,f){
-  const p=spots[i-1],b=best(H.seats[i].cards),X=lay(i,2).x;row(i).forEach((c,j)=>{c.open=true;move(c,delay+j*.045,.11,{y:TOP+.42,ry:0},{ease:'smooth',go:()=>j%2||sound('turn')});move(c,delay+.12+j*.045,.08,lay(i,j,b.core),{ease:'in',hit:()=>j===4&&thud('slam',.4,X,p.card[1])})});
+  const p=spots[i-1],b=top5(i),X=lay(i,2).x,k=from5(i),five=row(i);theirs[i].forEach(c=>c.open=true);later(delay,()=>spare(i));five.forEach((c,j)=>{move(c,delay+j*.045,.11,{y:TOP+.42,ry:0},{ease:'smooth',go:()=>j%2||sound('turn')});move(c,delay+.12+j*.045,.08,lay(i,j+k,b.core+k),{ease:'in',hit:()=>j===five.length-1&&thud('slam',.4,X,p.card[1])})});
   later(delay+.3,()=>named(i))
  }
  function quietEnd(){
   q('.raceBar').innerHTML='';  const f=finish(H),w=f.winners[0];if(w){const id=ids[w-1];moods[w-1]='won';talk(id,lines[id].win,2200);settle(f,{text:chars[id]+'以外、全員が降りました'});return}
-  const bluff=category(score5(H.seats[0].cards))===0&&H.events.some(e=>e.i===0&&['bet','raise','allin'].includes(e.kind));mine.forEach((c,j)=>move(c,j*.05,.2,{y:TOP+.6,s:1.02},{ease:'out'}));
+  const bluff=(H.board?!top5(0).cat||oddsOf(H,H.seats[0],300,Math.random)*live(H).length<.9:category(score5(H.seats[0].cards))===0)&&H.events.some(e=>e.i===0&&['bet','raise','allin'].includes(e.kind));mine.forEach((c,j)=>move(c,j*.05,.2,{y:TOP+.6,s:1.02},{ease:'out'}));
   sound('gl-boom');flare('gold');party='win';partyEnd=t+2.2;stamp(bluff?'ブラフ成功！！':'全員降りた！','big',1500);sound('coins');ids.forEach((_,k)=>moods[k]='lost');later(.5,()=>{const k=floor(Math.random()*ids.length);talk(ids[k],lines[ids[k]].lose,2200)});settle(f,{text:bluff?'弱い手で、全員を降ろしました':'相手を全員降ろしました'})
  }
  function showdown(){
-  const f=finish(H),on=live(H).map(s=>H.seats.indexOf(s)),others=on.filter(Boolean);busy=true;party='tense';partyEnd=1e9;for(const c of mine)c.glow=0;focus=-1;q('.pokPot').hidden=true;q('.raceBar').innerHTML='';compare();layMine(.1);let at=.1;
+  const f=finish(H),on=live(H).map(s=>H.seats.indexOf(s)),others=on.filter(Boolean);busy=true;party='tense';partyEnd=1e9;for(const c of [...mine,...commons])c.glow=0;focus=-1;q('.pokPot').hidden=true;q('.raceBar').innerHTML='';compare();layMine(.1);let at=.1;
   // Weaker hands first, so that the last one turned decides it.
-  others.sort((a,b)=>f.values[a]-f.values[b]);const all=on.some(i=>!H.seats[i].stack);stamp('勝負！！','big',650);sound('slam');at=.5;if(all){sound('gl-rise');at=.8;for(const u of [.1,.4,.7])later(u,()=>sound('beat'))}for(const i of others){flip(i,at,f);at+=all?.75:.5}at+=.85;
+  others.sort((a,b)=>f.values[a]-f.values[b]);const last=!allDrama&&on.some(i=>!H.seats[i].stack);stamp(allDrama?'結果は……':'勝負！！','big',650);sound('slam');at=.5;if(last){sound('gl-rise');at=.8;for(const u of [.1,.4,.7])later(u,()=>sound('beat'))}for(const i of others){flip(i,at,f);at+=last?.75:.5}at+=.85;
   later(at,()=>assemble(f))
  }
  // The winning five fly out of the table and come together over it.
  function assemble(f){
-  const w=f.winners.includes(0)?0:f.winners[0],s=H.seats[w],b=best(s.cards),F=finishes[b.cat],pool=w?theirs[w]:mine,still=calm(),Z=2.55,Y=TOP+.62,W=.92;q('.raceBar').innerHTML='';q('.pokPot').hidden=true;party=F.dark?'tense':'hot';hurry=1;
-  show={cat:b.cat,at:t,F,cards:b.cards.map(id=>pool.find(c=>c.id===id)),core:b.core,me:w===0&&f.winners.length===1,w};
+  const w=f.winners.includes(0)?0:f.winners[0],b=top5(w),F=finishes[b.cat],still=calm(),Z=2.55,Y=TOP+.62,W=.92;q('.raceBar').innerHTML='';q('.pokPot').hidden=true;party=F.dark?'tense':'hot';hurry=1;
+  show={cat:b.cat,at:t,F,cards:row(w),core:b.core,me:w===0&&f.winners.length===1,w};
   for(const c of S.cards)if(!show.cards.includes(c))move(c,0,.2,{y:TOP+.02});if(F.dark)dark=1;
   
   show.cards.forEach((c,j)=>{
@@ -367,8 +412,8 @@ export function pokerTable(getWorld,house){
   if(me){flare(c>6?'rainbow':'gold');party=c>5?'jack':'win';partyEnd=t+(c>5?7:3.4);sound(c>3?'coins-big':'coins');sound('crowd');rain=t;ids.forEach((_,k)=>moods[k]='lost')}else{flare('red');party='lose';partyEnd=t+2.5;sound('lose');moods[w-1]='won'}
   const caught=me&&!split&&told.some((x,k)=>x&&x.true==='bluff'&&!H.seats[k+1].out);
   const voice=me?ids.findIndex((_,k)=>!H.seats[k+1].out):w-1,id=ids[max(0,voice)];later(.7,()=>talk(id,me?lines[id].lose:lines[id].win,2400));if(caught)later(1.25,()=>{stamp('ブラフを見破った！','big',1300);sound('gl-fever')});
-  const his=!me?best(H.seats[w].cards).name:'';
-  later(caught?.9:0,()=>settle(f,{text:split&&me?b.name+'で引き分け。ポットを分けました':me?'あなたの'+b.name+'で勝ち':chars[ids[w-1]]+'の'+his+(H.seats[0].out?'':'に、あなたの'+best(H.seats[0].cards).name+'で負け'),wait:1.5+(c>5?1.4:c>3?.5:0),big:c>5?1.6:c>3?1.1:.6,who:split&&me?'山分け':me?'獲得':chars[ids[w-1]]+'の勝ち'}))
+  const his=!me?top5(w).name:'';
+  later(caught?.9:0,()=>settle(f,{text:split&&me?b.name+'で引き分け。ポットを分けました':me?'あなたの'+b.name+'で勝ち':chars[ids[w-1]]+'の'+his+(H.seats[0].out?'':'に、あなたの'+top5(0).name+'で負け'),wait:1.5+(c>5?1.4:c>3?.5:0),big:c>5?1.6:c>3?1.1:.6,who:split&&me?'山分け':me?'獲得':chars[ids[w-1]]+'の勝ち'}))
  }
  function settle(f,{text='',early=false,wait=.9,big=.5,who=f.winners[0]?chars[ids[f.winners[0]-1]]+'の勝ち':'獲得'}={}){
   const room=bank.room();ids.forEach((id,k)=>{room[id]+=f.pays[k+1]-H.seats[k+1].paid});const r=bank.settle(f.pays[0],early),notes=[];
@@ -381,9 +426,9 @@ export function pokerTable(getWorld,house){
  function result(){
   const {net,text,notes,finished}=outcome;if(duel){const won=finished&&duel.him<=0;if(finished){stamp('決着！！',won?'big':'bad',2200);sound(won?'gl-fever':'sigh');shake=.6}
    q('.raceBar').innerHTML='<div class="raceResult pokResult"><h2 class="'+(net>0?'good':'')+'">'+(net>0?'勝ち':H.seats[0].out?'降りた':net<0?'負け':'引き分け')+'<b>'+signed(net)+'</b></h2><p>'+(finished?won?'ガルおじのチップを、すべて奪いました':'チップを、すべて失いました':text)+'</p><div class="pair">'+(finished?'<button data-k="leave" class="go"><b>結末へ</b></button>':'<button data-k="yield">降参する</button><button data-k="again" class="go"><b>次の勝負</b></button>')+'</div></div>';return}
-  const broke=!finished&&bank.chips()<rules().least,bust=ids.filter(id=>bank.room()[id]<rules().bb*4);if(net>0)wins++;
-  q('.raceBar').innerHTML='<div class="raceResult pokResult"><h2 class="'+(net>0?'good':'')+'">'+(net>0?'勝ち':H.seats[0].out?'降りた':net<0?'負け':'引き分け')+'<b>'+signed(net)+'</b></h2><p>'+text+'</p>'+notes.map(([id,n])=>'<p class="learned" style="--tone:'+tones[id]+'"><b>癖を見つけた</b>'+chars[id]+'：'+n+'</p>').join('')+bust.map(id=>'<p class="learned" style="--tone:'+tones[id]+'"><b>'+chars[id]+'、退席</b>'+lines[id].bust+'</p>').join('')+
-   '<div class="pair">'+(finished||broke?'<button data-k="leave" class="go"><b>席を立つ</b></button>':'<button data-k="leave">席を立つ</button><button data-k="again" class="go"><b>'+(bust.length?'新しい相手を呼ぶ':'次の勝負')+'</b></button>')+'</div></div>'
+  const split=!duel&&outcome.f.winners.length>1&&outcome.f.winners.includes(0),broke=!finished&&bank.chips()<rules().least,bust=ids.filter(id=>bank.room()[id]<rules().bb*4);if(net>0)wins++;
+  q('.raceBar').innerHTML='<div class="raceResult pokResult"><h2 class="'+(net>0?'good':'')+'">'+(split?'山分け':net>0?'勝ち':H.seats[0].out?'降りた':net<0?'負け':'引き分け')+'<b>'+signed(net)+'</b></h2><p>'+text+'</p>'+(H.board?.length?'<p class="board">手札'+chips(H.seats[0].cards)+'<em>場</em>'+chips(H.board)+'</p>':'')+notes.map(([id,n])=>'<p class="learned" style="--tone:'+tones[id]+'"><b>癖を見つけた</b>'+chars[id]+'：'+n+'</p>').join('')+bust.map(id=>'<p class="learned" style="--tone:'+tones[id]+'"><b>'+chars[id]+'、退席</b>'+lines[id].bust+'</p>').join('')+
+   '<div class="pair'+(finished||broke?'':' three')+'">'+(finished||broke?'<button data-k="leave" class="go"><b>席を立つ</b></button>':'<button data-k="leave">席を立つ</button><button data-k="rules">ルール変更</button><button data-k="again" class="go"><b>'+(bust.length?'新しい相手を呼ぶ':'次の勝負')+'</b></button>')+'</div></div>'
  }
  function close(){if(!S)return;marquee();duck(false);const f=done,won=duel?duel.him<=0:null;duel=null;q('.pokDuel').hidden=true;delete el.dataset.duel;release();H=null;queue=[];home[0].insertBefore($('view'),home[1]);el.hidden=true;q('.pokBook').hidden=true;$('play').inert=$('overlay').inert=false;phase='';done=null;ids=[];f?.(won)}
  // ---- Every frame ------------------------------------------------------------------
@@ -415,7 +460,7 @@ export function pokerTable(getWorld,house){
   const b=q('[data-k=peek]');if(b&&!peekUsed){b.dataset.eye=gaze.mode;b.querySelector('small').textContent=eyes()}const h=q('.pokTags .host span');if(h){h.textContent=gaze.mode==='look'?'見張り中':gaze.mode==='warn'?'！':'よそ見';h.dataset.eye=gaze.mode}
  }
  return {get active(){return !!S},close,
-  get debug(){return {duel,H,phase,ids,host,show,moods,told,gaze,cam,S,busy,get t(){return t},press,act:play,force(h){H.seats[0].cards=[...h.mine];tidy0();mine.forEach((c,i)=>{c.id=H.seats[0].cards[i];c.t.front(c.id)});h.them?.forEach((two,k)=>{H.seats[k+1].cards=[...two];theirs[k+1].forEach((c,i)=>{c.id=two[i];c.t.front(c.id)})});if(h.deck)H.deck.push(...[...h.deck].reverse())}}},
+  get debug(){return {duel,H,phase,ids,host,show,moods,told,gaze,cam,S,busy,get t(){return t},press,act:play,force(h){H.seats[0].cards=[...h.mine];if(!H.board)tidy0();mine.forEach((c,i)=>{c.id=H.seats[0].cards[i];c.t.front(c.id)});h.them?.forEach((two,k)=>{H.seats[k+1].cards=[...two];theirs[k+1].forEach((c,i)=>{c.id=two[i];c.t.front(c.id)})});if(h.deck)H.deck.push(...[...h.deck].reverse())}}},
   // stake: what each side puts down for the last duel; nothing for a normal seat.
   open(then,stake=0){
    duel=stake?newDuel(stake):null;bank=duel?duelBank(duel):house;spots=duel?duelSpots:floorSpots;post=duel?duelPost:floorPost;if(duel)el.dataset.duel='on';
@@ -447,10 +492,12 @@ export function pokerTable(getWorld,house){
    if(!tall){c[0]+=2.05;e[0]+=2.05}
    if(!eyeAt){eyeAt=vec(...e);aimAt=vec(...c);wide=w}const k=1-exp(-real*ease);eyeAt.lerp(P.set(...e),k);aimAt.lerp(P.set(...c),k);wide+=(w-wide)*k;shake*=exp(-real*8);const sh=calm()?0:shake*.13;
    cam.position.set(eyeAt.x+sh*sin(t*71),eyeAt.y+sh*cos(t*83),eyeAt.z);cam.lookAt(aimAt);const d=cam.position.distanceTo(aimAt);cam.aspect=asp;cam.fov=clamp(360/PI*Math.atan(wide/2/d/asp),20,74);cam.updateProjectionMatrix();cam.updateMatrixWorld();
-   const box=q('.pokTags');box.hidden=!!show||!!el.dataset.open;if(!box.hidden)[...box.children].forEach((b,i)=>{const m=S.men[i];if(!m?.p)return;P.set(m.p.x,i===ids.length?TOP+.02:.92,m.p.z+(i===ids.length?.9:.62)).project(cam);b.style.left=clamp((P.x+1)/2,tall?.115:.05,tall?.885:.95)*100+'%';b.style.top=(1-P.y)*50+'%'});
-   const vs=q('.pokVs');if(!vs.hidden){vs.style.visibility=show?'hidden':'';[...vs.children].forEach((d,i)=>{const o=lay(i,2);P.set(o.x,TOP+.2,o.z+(H?.seats[i].out?0:o.s*.76)).project(cam);d.style.left=(P.x+1)*50+'%';d.style.top=(1-P.y)*50+'%'})}
+   const box=q('.pokTags');box.hidden=!!show||!!el.dataset.open;if(!box.hidden)[...box.children].forEach((b,i)=>{const m=S.men[i];if(!m?.p)return;P.set(m.p.x,i===ids.length?TOP+.02:.92,m.p.z+(i===ids.length?.9:H?.board&&i!==1?.12:.62)).project(cam);b.style.left=clamp((P.x+1)/2,tall?.115:.05,tall?.885:.95)*100+'%';b.style.top=(1-P.y)*50+'%'});
+   const vs=q('.pokVs');if(!vs.hidden){vs.style.visibility=show?'hidden':'';[...vs.children].forEach((d,i)=>{const o=lay(i,2);P.set(o.x,TOP+.2,o.z+(H?.seats[i].out?0:o.s*.76)).project(cam);d.style.left=(P.x+1)*50+'%';d.style.top=(1-P.y)*50+'%';
+    // Under a tall result the name of your own hand would only be half seen; the result says it too.
+    if(!i){const r=phase==='result'&&tall?q('.pokResult'):null;d.style.opacity=r&&d.offsetTop+d.offsetHeight>r.offsetTop+q('.raceBar').offsetTop?0:''}})}
    const pk=q('.pokPick');if(!pk.hidden)[...pk.children].forEach((b,k)=>{const c=mine[k];if(!c)return;const p=c.t.g,at=(x,y)=>P.set(x,y,0).applyQuaternion(p.quaternion).multiplyScalar(p.scale.x).add(p.position).project(cam),a=at(-.5,.7),x0=a.x,y0=a.y,z=at(.5,-.7);b.style.left=(x0+1)*50+'%';b.style.top=(1-y0)*50+'%';b.style.width=(z.x-x0)*50+'%';b.style.height=(y0-z.y)*50+'%'});
-   const pb=q('.pokPot');if(!pb.hidden){P.set(0,TOP,duel?.2:.06).project(cam);pb.style.left=(P.x+1)*50+'%';pb.style.top=(1-P.y)*50+'%'}
+   const pb=q('.pokPot');if(!pb.hidden){P.set(0,TOP,duel?.2:H?.board?allDrama?tall?3.3:3:-.6:.06).project(cam);pb.style.left=(P.x+1)*50+'%';pb.style.top=(1-P.y)*50+'%'}
    getWorld().project(S.scene,cam,true)
   }}
 }

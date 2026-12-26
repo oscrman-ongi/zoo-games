@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {Game} from '../dist/engine.mjs';
+import {drawTable,slotMovie} from '../dist/tables.mjs';
+import {symbols,slotLines} from '../dist/rules.mjs';
+const table={classList:{toggle(){}},style:{}};
+globalThis.document={hidden:true,getElementById:()=>table};
+const seen=new Set();
+for(let n=0;n<symbols.length**3;n++){
+ const stops=[0,1,2].map(i=>Math.floor(n/symbols.length**i)%symbols.length);
+ const g=new Game(()=>.51);g.move("sl");
+ const before=g.s.chips;
+ assert(g.pull());
+ g.reel=i=>stops[i];
+ for(let i=0;i<3;i++)g.stop(i);
+ assert.equal(g.s.phase,'result');
+ const net=slotLines(stops,g.stake).gross-g.stake;
+ assert.equal(g.s.chips-before,net);
+ assert.equal(slotMovie(g.s),net>0);
+ drawTable(g);
+ assert.equal(table.innerHTML.includes('もう一度見る'),net>0);
+ assert.equal(/<button[^>]*data-lever="pull"[^>]*>/.exec(table.innerHTML)[0].includes('disabled'),net>0);
+ seen.add(g.s.result.label);
+}
+assert(seen.has('はずれ')&&seen.has('チェリー')&&seen.has('JACKPOT'));
+assert(!slotMovie({result:{grid:[],net:0}}));
+const saved=new Map([['zoo-midnight:sound','off']]);
+globalThis.localStorage={getItem:key=>saved.get(key),setItem:(key,v)=>saved.set(key,v)};
+const audio=await import('../dist/audio.mjs');
+assert(!audio.audioOn());
+audio.setLevel('music',37);
+assert.equal(audio.level('sound'),0);
+audio.setLevel('sound',69);
+audio.setLevel('sound',0);
+const again=await import('../dist/audio.mjs?reload');
+assert.equal(again.level('music'),37);assert.equal(again.level('sound'),0);
+again.setLevel('sound');assert.equal(again.level('sound'),69);
+console.log('Audio settings and',symbols.length**3,'slot results checked');

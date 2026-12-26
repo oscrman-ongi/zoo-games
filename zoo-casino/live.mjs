@@ -41,7 +41,7 @@ export function makeLive(dynamic,{bj,rl,slots,doors}){
    bead.children[0].position.set(0,.247-.077*m.drop+Math.abs(m.bounce)*.023,.833-.266*m.drop)
   }else{spinner.rotation.y=.01*s.age;bead.rotation.y=1.7}
   for(const [i,{uv,offsets}] of strips.entries()){
-   const n=i%3,k=i<3?g.reel(n):(s.sl?.rival[n]??(s.age*5.16+i*3.75)%12);
+   const n=i%3,k=i<3?g.reel(n):(s.sl?.rival[n]??12-(s.age*5.16+i*3.75)%12);
    for(let j=0;j<uv.count;j++)uv.setY(j,1-(k+.5-offsets[j])/12);uv.needsUpdate=true
   }
   let idx=0;
