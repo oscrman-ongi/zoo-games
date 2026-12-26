@@ -83,3 +83,4 @@
 /* While they run, the big words stay above the heads. */
 @media(min-height:481px){#race[data-phase=run] .raceBig{top:calc(env(safe-area-inset-top) + 178px)}}
 @media(max-height:480px){.raceBig.huge{font-size:56px}#race[data-phase=run] .raceBig{top:34%}}
+#race .raceCards .seen{box-shadow:0 0 0 1.5px var(--tone)}

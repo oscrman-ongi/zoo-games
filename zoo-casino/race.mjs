@@ -36,8 +36,14 @@ export function raceTrack(getWorld,bank){
  el.innerHTML='<div class="raceTop"><div class="raceFund"><img src="art/chip100.png" alt=""><b></b><span></span></div><em></em><button data-r="leave">フロアへ</button></div><div class="raceMap" hidden></div><div class="raceTags"></div><div class="racePhoto" hidden><i></i><b>写真判定</b></div><div class="raceRush"></div><div class="raceCut" hidden></div><i class="raceFlash"></i><div class="raceSay" hidden></div><b class="raceBig" hidden></b><div class="raceBar"></div>';
  $('game').insertBefore(el,$('toast'));
  const q=s=>el.querySelector(s),cam=new T.PerspectiveCamera(50,1,.1,80);
- let S=null,home=null,phase='',card=null,R=null,picks=[],kind='win',stake=100,clockT=0,last=0,pile=0,sayEnd=0,phaseAt=0,shown={},from={},shot=null,eye=null,aimAt=null,wide=5.8,shake=0,thrown=null,peelAt=null,coins=-9,judge=-9,focus=null,focusEnd=0,outcome=null,done=null,bigEnd=0,wave=0,gallop=0,laneOf={},lastRace=[],title='',races=0,saidAt=0,saidLast='',yaw=0,photo=null,goalAt=0,run=0,roarAt=0,gustAt=-9,goneAt={},duel='',judging=true,lobbed=null,aiming=false,said={},toAir=vec(),introduced=false,intro=[],introAt=0,step=-1,cutEnd=0,cutAt=-9,ahead='',held=0,tilt=0,zoom=0,rush=-1,ranks='',hero=false,hotNow=0;const faces={},crest={...crown,garu:crown.garu-.06,kumo:crown.kumo-.1};
- el.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-r]');if(phase==='intro'&&clockT-phaseAt>.3){ready();return}if(!b||b.disabled)return;act(...b.dataset.r.split(':'))});
+ let S=null,home=null,phase='',card=null,R=null,picks=[],seen=null,kind='win',stake=100,clockT=0,last=0,pile=0,sayEnd=0,phaseAt=0,shown={},from={},shot=null,eye=null,aimAt=null,wide=5.8,shake=0,thrown=null,peelAt=null,coins=-9,judge=-9,focus=null,focusEnd=0,outcome=null,done=null,bigEnd=0,wave=0,gallop=0,laneOf={},lastRace=[],title='',races=0,saidAt=0,saidLast='',yaw=0,photo=null,goalAt=0,run=0,roarAt=0,gustAt=-9,goneAt={},duel='',judging=true,lobbed=null,aiming=false,said={},toAir=vec(),introduced=false,intro=[],introAt=0,step=-1,cutEnd=0,cutAt=-9,ahead='',held=0,tilt=0,zoom=0,rush=-1,ranks='',hero=false,hotNow=0;const faces={},crest={...crown,garu:crown.garu-.06,kumo:crown.kumo-.1};
+ el.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-r]');if(phase==='intro'&&clockT-phaseAt>.3){ready();return}if(!b&&phase==='card'&&!e.target.closest('.raceTop,.raceBar>div')){const id=touched(e.clientX,e.clientY);if(id)act('see',id);return}if(!b||b.disabled)return;act(...b.dataset.r.split(':'))});
+ // Whoever stands under the finger, head to foot, with a little room around for a thumb.
+ function touched(x,y){
+  const box=$('view').getBoundingClientRect(),px=(m,h)=>{toAir.copy(m.root.position);toAir.y=max(0,toAir.y)+h;toAir.project(cam);return [box.left+(toAir.x+1)/2*box.width,box.top+(1-toAir.y)/2*box.height]};let best=null,near=1;
+  for(const id of runners){const m=man(id),[cx,head]=px(m,m.top),[,foot]=px(m,0),tall=foot-head,far=abs(x-cx)/max(30,tall*.42);if(y>head-46&&y<foot+22&&far<near){near=far;best=id}}
+  return best
+ }
  function talk(name,text,ms=2600){const c=q('.raceSay');c.hidden=false;c.innerHTML='<b style="--tone:'+(tint[name]??'#ffe27a')+'">'+chars[name]+'</b>'+text;c.classList.remove('in');void c.offsetWidth;c.classList.add('in');sayEnd=performance.now()+ms}
  function big(text,ms=1100,cls=''){const b=q('.raceBig');b.className='raceBig '+cls;b.textContent=text;b.hidden=false;void b.offsetWidth;b.classList.add('in');bigEnd=performance.now()+ms}
  // A slanted band with a face on it, thrown across the empty turf.
@@ -72,11 +78,11 @@ export function raceTrack(getWorld,bank){
  const top=()=>{q('.raceFund b').textContent=fmt(bank.chips());q('.raceFund span').textContent=clock(bank.time());q('.raceTop em').innerHTML='<b>'+courses[card.course][0]+'</b>'+courses[card.course][1];q('[data-r=leave]').hidden=phase!=='card'};
  const small=o=>(o<10?o.toFixed(1):o)+'倍';
  function paddock(){
-  const id=picks.at(-1),n=kind==='pair'?2:1,ready=picks.length===n,odds=ready?oddsOf(card,picks):0,max=bank.chips();
+  const id=seen,n=kind==='pair'?2:1,ready=picks.length===n,odds=ready?oddsOf(card,picks):0,max=bank.chips();
   q('.raceBar').innerHTML='<div class="racePick">'+
-   (id?'<p class="raceTalk" style="--tone:'+tint[id]+'"><b>'+chars[id]+'</b><i>'+runnerInfo[id][0]+'</i>「'+boasts[id][card.form[id]]+'」<small>'+runnerInfo[id][1]+'</small></p>':'<p class="raceTalk"><b>'+title+'</b>走者をタップすると、今日の様子が見られます。<small>しぐさは正直です。セリフは、人によります。</small></p>')+
+   (id?'<p class="raceTalk" style="--tone:'+tint[id]+'"><b>'+chars[id]+'</b><i>'+runnerInfo[id][0]+'</i>「'+boasts[id][card.form[id]]+'」<small>'+runnerInfo[id][1]+'</small></p>':'<p class="raceTalk"><b>'+title+'</b>走者をタップすると、今日の様子が見られます。賭けるのは下のボタンで。<small>しぐさは正直です。セリフは、人によります。</small></p>')+
    '<div class="raceKinds" role="group" aria-label="賭け方"><button data-r="kind:win" aria-pressed="'+(kind==='win')+'">単勝<small>1着を当てる</small></button><button data-r="kind:pair" aria-pressed="'+(kind==='pair')+'">連勝<small>1着と2着、順番は自由</small></button></div>'+
-   '<div class="raceCards">'+runners.map((r,i)=>'<button data-r="pick:'+r+'" class="'+(picks.includes(r)?'on':'')+'" style="--tone:'+tint[r]+'"><i>'+(i+1)+'</i><span>'+chars[r]+'</span><b>'+(kind==='win'?small(card.win[r]):picks.length&&!picks.includes(r)&&picks.length<2?small(oddsOf(card,[picks[0],r])):picks.includes(r)?'◎':'―')+'</b></button>').join('')+'</div>'+
+   '<div class="raceCards">'+runners.map((r,i)=>'<button data-r="pick:'+r+'" class="'+(picks.includes(r)?'on':r===seen?'seen':'')+'" style="--tone:'+tint[r]+'"><i>'+(i+1)+'</i><span>'+chars[r]+'</span><b>'+(kind==='win'?small(card.win[r]):picks.length&&!picks.includes(r)&&picks.length<2?small(oddsOf(card,[picks[0],r])):picks.includes(r)?'◎':'―')+'</b></button>').join('')+'</div>'+
    '<div class="raceStake">'+RACE.stakes.map(v=>'<button data-r="stake:'+v+'" aria-pressed="'+(v===stake)+'" '+(v>max?'disabled':'')+'>'+v+'</button>').join('')+'<button class="go" data-r="start" '+(ready&&stake<=max?'':'disabled')+'>'+(ready?'<b>出走！</b><small>'+small(odds)+'　当たれば '+fmt(floor(stake*odds))+'</small>':'<b>'+(kind==='pair'?'2人選ぶ':'1人選ぶ')+'</b>')+'</button></div></div>'
  }
  function shoutBar(){
@@ -92,14 +98,16 @@ export function raceTrack(getWorld,bank){
  function set(next){phase=next;phaseAt=clockT;el.dataset.phase=next;q('.raceMap').hidden=next!=='run';top()}
  function release(){if(!S)return;S.show.dispose();S.scene.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine){o.geometry.dispose();for(const m of [o.material].flat())if(m.map?.isCanvasTexture)m.map.dispose()}if(o.isInstancedMesh)o.dispose();o.shadow?.dispose?.()});S=null}
  function fresh(){
-  release();card=makeCard(Math.random,bank.weather());judging=bank.judge();lobbed=null;aiming=false;races++;title=titles[floor(Math.random()*titles.length)];photo=null;goalAt=run=roarAt=0;gustAt=-9;goneAt={};duel='';said={};delete el.dataset.photo;q('.racePhoto').hidden=true;q('.raceTags').innerHTML='';S=buildTrack(getWorld,card.course,tint);S.show.say('★ '+title+' ★');q('.raceMap').innerHTML='';ahead='';held=0;hero=false;ranks='';raceBeat(-1);duck(false);q('.raceCut').hidden=true;R=null;picks=[];outcome=null;thrown=peelAt=focus=null;coins=judge=-9;eye=null;shown=Object.fromEntries(runners.map(r=>[r,0]));if(stake>bank.chips())stake=RACE.stakes.filter(v=>v<=bank.chips()).at(-1)??50;
+  release();card=makeCard(Math.random,bank.weather());judging=bank.judge();lobbed=null;aiming=false;races++;title=titles[floor(Math.random()*titles.length)];photo=null;goalAt=run=roarAt=0;gustAt=-9;goneAt={};duel='';said={};delete el.dataset.photo;q('.racePhoto').hidden=true;q('.raceTags').innerHTML='';delete q('.raceTags').dataset.k;S=buildTrack(getWorld,card.course,tint);S.show.say('★ '+title+' ★');q('.raceMap').innerHTML='';ahead='';held=0;hero=false;ranks='';raceBeat(-1);duck(false);q('.raceCut').hidden=true;R=null;picks=[];seen=null;outcome=null;thrown=peelAt=focus=null;coins=judge=-9;eye=null;shown=Object.fromEntries(runners.map(r=>[r,0]));if(stake>bank.chips())stake=RACE.stakes.filter(v=>v<=bank.chips()).at(-1)??50;
   q('.raceSay').hidden=q('.raceBig').hidden=true;set('card');paddock();sound('hush');talk('suzuki',lastRace.length?'続いては、第'+races+'レース「'+title+'」！ コースは'+courses[card.course][0]+'です':'ようこそ、動物レースへ！ 実況は鈴木です。第1レースは「'+title+'」！',3800)
  }
  function act(op,v){
   if(op==='leave'){if(phase==='card'||phase==='result')close();return}
   if(phase==='card'){
    if(op==='kind'){kind=v;picks=picks.slice(-1);sound('tap')}
-   if(op==='pick'){if(kind==='win')picks=[v];else picks=picks.includes(v)?picks.filter(p=>p!==v):[...picks,v].slice(-2);sound('lift');const g=S.men[v];if(card.form[v]===3)sound('ting')}
+   if(op==='pick'){if(kind==='win')picks=[v];else picks=picks.includes(v)?picks.filter(p=>p!==v):[...picks,v].slice(-2);seen=v;sound('lift');if(card.form[v]===3)sound('ting')}
+   // A look costs nothing and leaves the bet alone.
+   if(op==='see'){seen=v;sound('lift');if(card.form[v]===3)sound('ting')}
    if(op==='stake'){stake=+v;sound('chip')}
    if(op==='start'){
     if(!bank.bet(stake))return;R=makeRace(Math.random,card.course,card.form);R.picks=[...picks];R.judgeOff=!judging;pile=0;intro=introduced?[...picks]:[...runners];introduced=true;step=-1;set('intro');duck(true);q('.raceSay').hidden=true;q('.raceBar').innerHTML='<p class="raceSkip">タップでとばす</p>';sound('gl-rise');return
@@ -162,7 +170,7 @@ export function raceTrack(getWorld,bank){
   const m=man(id),r=R?.runners[i],sel=picks.includes(id),still=calm();let x=laneX(i),z=1.3,o={},sign='',heat=0,lift=0;
   const flown=id==='kumo'?.75:0;laneOf[id]=x;
   if(!r||phase==='count'||phase==='intro'){
-   const f=card.form[id],me=picks.at(-1)===id;o.dy=flown+(id==='kumo'?.1*sin(t*2):0);
+   const f=card.form[id],me=seen===id;o.dy=flown+(id==='kumo'?.1*sin(t*2):0);
    if(phase==='count')o={...o,lean:.3,look:-.25,roll:.02*sin(t*23)};
    else if(f===0){o={...o,lean:.24+.04*sin(t*1.2),look:.3,roll:.03*sin(t*.8)};sign='sweat'}
    else if(f===2)o={...o,roll:.2*sin(t*2.6),twist:.25*sin(t*2.6),hop:.03*abs(sin(t*2.6))};
@@ -228,7 +236,7 @@ export function raceTrack(getWorld,bank){
     if(R.over&&(photo?photo.told&&t>photo.at+3.9:t-goalAt>2.9)){delete el.dataset.photo;q('.racePhoto').hidden=true;finish();photo=null}
    }
    if(!S)return;
-   const wideView=(v=>(v.clientWidth||1)/(v.clientHeight||1))($('view')),tall=wideView<1,me=picks.at(-1),mx=me?laneX(runners.indexOf(me)):0,gate=phase==='count'&&t-phaseAt>1.75,racing=phase==='run'||phase==='result';
+   const wideView=(v=>(v.clientWidth||1)/(v.clientHeight||1))($('view')),tall=wideView<1,me=phase==='card'?seen:picks.at(-1),mx=me?laneX(runners.indexOf(me)):0,gate=phase==='count'&&t-phaseAt>1.75,racing=phase==='run'||phase==='result';
    const lead=racing?front():0,L=min(lead,1)*LEN,won1=R?.order[0],hot=phase==='run'?smooth(lead,.76,.84):0,looking=focus&&t<focusEnd&&!R?.straight,
     // The stands' side carries the race; short cuts to the front and the back show the whole field.
     view=phase!=='run'?'':goalAt?!photo&&t-goalAt>1.15&&!man(won1)?.gone?'hero':'home':lead<.05&&t-phaseAt<1.5?'burst':lead>.768&&lead<.81?'spurt':lead>.905?'home':looking?'':lead>.25&&lead<.30?'pack':lead>.51&&lead<.565?'behind':'',front3=view==='burst'||view==='pack'||view==='spurt',pack=front3||view==='behind'||view==='hero';hotNow=hot;
@@ -236,7 +244,8 @@ export function raceTrack(getWorld,bank){
    S.open(phase==='run'||phase==='result'?smooth(t,phaseAt,phaseAt+.13):phase==='card'||phase==='intro'?1:0);S.ribbon.visible=!goalAt;
    // Camera: the paddock, the gate, then the whole race from the stands' side.
    let e,c,w,ease=3,tag='chase';const mine=me&&phase==='run'?at(me):L,zc=phase==='result'?LEN:goalAt?LEN-.6:min(LEN-.6,max(1.6,L-(tall?1.05:2.6)-min(tall?.9-.35*hot:1.6,max(0,L-1-mine)*.4)));
-   if(phase==='card'){const f=me?1:0;e=[mx*.75*f,1.5,tall?7.9:7.3];c=[mx*.62*f,tall?-.35:.35,1.3];w=(tall?6.3:12.5)-(tall?2.5:3.4)*f;if(!tall){e[0]+=2.7-.6*f;c[0]+=2.7-.6*f}}
+   // In the paddock everyone stays in the picture, within reach of a finger.
+   if(phase==='card'){const f=me&&tall?1:0;e=[mx*.2*f,1.5,tall?7.9:7.3];c=[mx*.1*f,tall?-.35:.35,1.3];w=(tall?6.3:12.5)-.25*f;if(!tall){e[0]+=2.7;c[0]+=2.7}}
    else if(phase==='intro'){const id=intro[max(0,step)],i=runners.indexOf(id),x=laneX(i),u=t-introAt,s=i%2?1:-1;tag='intro'+step;e=[x+s*(1.15-.35*u),.95+.1*u,5.2-.35*u];c=[x,tall?1.0:1.15,2.1];w=tall?2.9:5.6;ease=12}
    else if(phase==='count'){if(gate){tag='gate';e=[-.9,1.15,tall?7.4:5.2];c=[0,tall?.85:1.25,0];w=tall?5.9:9}else{tag='parade';const u=(t-phaseAt)/1.8;e=[-11+1.6*u,4.8-1.6*u,5.5-3*u];c=[.4,2.1,1.2];w=tall?8.4:15}}
    else if(phase==='run'){
@@ -275,8 +284,8 @@ export function raceTrack(getWorld,bank){
    {const r=quiet?0:phase==='run'&&!photo?.on?view==='hero'?.35:view==='home'?.18:max(.5*hot,view==='burst'?.7:0,zoom>.45&&!goalAt?.4:0,.16*(lead>.05)):phase==='intro'?.5:0,v=Math.round(r*20)/20;if(v!==rush){rush=v;q('.raceRush').style.opacity=v}}
    S.rim.intensity=gate||pack||phase==='card'?.45:1.2;S.key.position.set(-6,9,mid+4);S.key.target.position.set(0,0,mid);S.key.target.updateMatrixWorld();
    // Numbers ride above the heads; whoever drops out of shot is kept at the edge.
-   const tags=q('.raceTags'),show=phase==='run'&&!pack&&!goalAt&&!photo?.on;tags.hidden=!show;if(show){if(!tags.children.length)tags.innerHTML=runners.map((id,i)=>'<b class="'+(picks.includes(id)?'mine':'')+'" style="--tone:'+tint[id]+'">'+(i+1)+(picks.includes(id)?'<span>'+chars[id]+'</span>':'')+'</b>').join('');
-    runners.forEach((id,i)=>{const p=man(id).root.position;toAir.set(p.x,man(id).top+.35+max(0,p.y),p.z).project(cam);const x=(toAir.x+1)*50,b=tags.children[i];b.style.left=clamp(x/100,.035,.965)*100+'%';b.style.top=(1-toAir.y)*50+'%';b.dataset.out=x<0?'left':x>100?'right':'';b.style.opacity=R.runners[i].out?.35:1})}
+   const tags=q('.raceTags'),paddocked=phase==='card',show=paddocked||phase==='run'&&!pack&&!goalAt&&!photo?.on,tagKey=paddocked+picks.join()+(paddocked?seen:'');tags.hidden=!show;if(show){if(tags.dataset.k!==tagKey){tags.dataset.k=tagKey;tags.innerHTML=runners.map((id,i)=>'<b class="'+((paddocked?seen===id:picks.includes(id))?'mine':'')+'" style="--tone:'+tint[id]+'">'+(i+1)+((paddocked?seen===id:picks.includes(id))?'<span>'+chars[id]+'</span>':'')+'</b>').join('')}
+    runners.forEach((id,i)=>{const p=man(id).root.position;toAir.set(p.x,man(id).top+.35+(paddocked?0:max(0,p.y)),p.z).project(cam);const x=(toAir.x+1)*50,b=tags.children[i],rim=paddocked&&seen===id&&tall?.15:.035;b.style.left=clamp(x/100,rim,1-rim)*100+'%';b.style.top=(1-toAir.y)*50+'%';b.dataset.out=x<0?'left':x>100?'right':'';b.style.opacity=paddocked?x<0||x>100?0:1:R.runners[i].out?.35:1})}
    getWorld().project(S.scene,cam,true)
   }}
 }
