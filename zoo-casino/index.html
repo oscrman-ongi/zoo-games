@@ -2,74 +2,12 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#17090f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>動物園カジノ</title>
-<meta name="claude:search" content="動物園カジノ (Zoo Casino) は、動物のキャラクターがいる3Dのカジノを歩き回り、ブラックジャック、ルーレット、スロットで架空のチップを増やすブラウザゲーム。道具を使ったイカサマ、ディーラーの視線、10種類のエンディングがある。赤と金の夜のカジノの見た目。A 3D casino browser game with fictional chips only.">
-<link rel="icon" href="./art/paw.svg">
-<link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="./tables.css">
-<link rel="stylesheet" href="./actions.css">
-<link rel="stylesheet" href="./show.css">
-<link rel="stylesheet" href="./tricks.css">
-<link rel="stylesheet" href="./juice.css">
-<link rel="stylesheet" href="./live.css">
-<link rel="stylesheet" href="./race.css">
-<link rel="stylesheet" href="./poker.css">
+<script>
+  location.replace('./dist/' + location.search + location.hash);
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=./dist/"></noscript>
 </head>
-<body>
-<div id="game">
- <div id="play" hidden>
-  <div id="room">
-   <canvas id="view" aria-label="カジノの3Dフロア"></canvas>
-   <div id="places"></div><div id="moment"></div>
-  </div>
-  <header id="hud">
-   <div class="score">
-    <div class="fund"><img src="art/chip100.png" alt=""><b id="balance"></b></div>
-    <div class="goal"><span id="goal"></span><div><u id="progress"></u></div></div>
-    <div id="time"></div>
-    <button data-a="menu" class="icon-btn" aria-label="メニュー" id="menu"></button>
-   </div>
-   <button class="watch" id="watch" data-a="owner">
-    <canvas id="face" width="128" height="128"></canvas>
-    <span class="wname">ガルおじ</span><strong id="gaze"></strong><small id="place"></small>
-    <span class="anger">怒り</span><span id="heat"></span>
-   </button>
-  </header>
-  <div id="words" hidden></div>
-  <div id="table" hidden></div>
-  <nav id="nav"></nav>
- </div>
- <main id="welcome">
-  <picture><source media="(max-aspect-ratio:69/100)" srcset="./art/title-tall.jpg"><img alt="" src="./art/title-wide.jpg" fetchpriority="high"></picture>
-  <div class="veil"></div><div class="frame"><i></i><i></i><i></i><i></i></div>
-  <div class="mast">
-   <div class="wings"><b></b><img src="./art/paw.svg" alt=""><b></b></div>
-   <h1>動物園カジノ</h1>
-   <div class="latin">ZOO CASINO</div>
-  </div>
-  <div id="entry">
-   <button data-a="enter" class="enter" id="enter">入店する</button>
-   <div class="sublinks"><button data-a="help">遊び方</button><i></i><button data-a="list" id="record">エンディング 0/10</button></div>
-  </div>
-  <button data-a="sound" id="sound" aria-label="サウンド"></button>
- </main>
- <canvas id="trickStrip" role="img" hidden></canvas>
- <div id="overlay" hidden></div>
- <div id="toast" role="status" hidden></div>
- <div id="dragchip" hidden></div>
- <div id="flash"></div>
- <section id="show" hidden role="dialog" aria-modal="true" aria-label="スロットムービー">
-  <canvas id="stageBack"></canvas><canvas id="stageFX"></canvas>
-  <button hidden id="remoteFilm" data-a="pulse"><span>電磁石リモコン</span><strong>タップで玉を誘導</strong></button>
-  <span hidden id="filmWatch"></span>
-  <span id="previewTag">試写</span><button data-a="cut" id="cut">スキップ <svg viewBox="0 0 16 16" width="13" height="13"><path d="M2 2L11 8 2 14ZM12 2h2v12h-2z" fill="currentColor"/></svg></button>
- </section>
-</div>
-<script src="./three.js"></script><script src="./cast-data.js"></script>
-<script type="module" src="./main.mjs"></script>
-</body>
+<body><a href="./dist/">動物園カジノを開く</a></body>
 </html>
